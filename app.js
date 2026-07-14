@@ -1,2540 +1,1213 @@
 /**
- * ScoutLens - Undervalued Football Player Finder
- * Main Application Logic
+ * Scorvia — local-first, multi-sport recruitment workspace.
+ * No account, paid API, or backend is required for the core workflow.
  */
-
 (function () {
     'use strict';
 
-    // ============================================
-    // SECURITY UTILITIES
-    // ============================================
-    const Security = {
-        // Sanitize HTML to prevent XSS
-        escapeHtml(text) {
-            if (typeof text !== 'string') return text;
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        },
-
-        // Validate email format
-        isValidEmail(email) {
-            if (!email || typeof email !== 'string') return false;
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            return emailRegex.test(email);
-        },
-
-        // Safe storage wrapper (prevents crashes in some browsers/private modes)
-        storage: {
-            getItem(key) {
-                try { return localStorage.getItem(key); }
-                catch (e) { return null; }
-            },
-            setItem(key, value) {
-                try {
-                    localStorage.setItem(key, value);
-                    return true;
-                } catch (e) { return false; }
-            },
-            removeItem(key) {
-                try { localStorage.removeItem(key); }
-                catch (e) { }
-            }
-        },
-
-        // Sanitize search input
-        sanitizeSearch(input) {
-            if (typeof input !== 'string') return '';
-            // Remove any HTML tags and limit length
-            return input.replace(/<[^>]*>/g, '').substring(0, 100).toLowerCase();
-        },
-
-        // Generate simple hash for verification (not cryptographic)
-        simpleHash(str) {
-            let hash = 0;
-            for (let i = 0; i < str.length; i++) {
-                const char = str.charCodeAt(i);
-                hash = ((hash << 5) - hash) + char;
-                hash = hash & hash;
-            }
-            return Math.abs(hash).toString(36);
-        }
+    const CONFIG = {
+        pageSize: 12,
+        maxCompare: 3,
+        storageKey: 'scorvia_workspace_v2',
+        importsKey: 'scorvia_imports_v2'
     };
 
-    // ============================================
-    // STATE
-    // ============================================
-    const state = {
-        currentView: 'dashboard',
-        watchlist: [],
-        compareList: [],  // Players selected for comparison
-        compareMode: false,
-        searchQuery: '',
-        filters: {
-            league: '',
-            position: '',
-            maxAge: 40,
-            maxValue: 200,
-            sortBy: 'undervaluation'
-        },
-        priceAlerts: [],  // {playerId, targetPrice}
-        isPro: false,     // Pro user status (requires server verification)
-        proEmail: null,   // Email for Pro access
-        proToken: null,   // Server-verified Pro token (trusted)
-        proVerified: false, // Has Pro status been verified by server?
-        pagination: {
-            currentPage: 1,
-            itemsPerPage: 20
-        }
+    const VIEW_LABELS = {
+        dashboard: 'Command centre',
+        players: 'Player database',
+        shortlist: 'Shortlist',
+        compare: 'Compare',
+        data: 'Data hub'
     };
 
-    // ============================================
-    // DEV MODE & TESTING
-    // ============================================
-    // Enable testing of Pro features without a real subscription.
-    // 
-    // METHOD 1: URL Parameter (recommended for testing)
-    //   Add ?test_pro=true to URL, e.g.: http://localhost:8000/?test_pro=true
-    //
-    // METHOD 2: localStorage flag (for persistent dev mode)
-    //   Run in browser console: localStorage.setItem('scoutlens_dev_pro', 'true')
-    //   To disable: localStorage.removeItem('scoutlens_dev_pro')
-    //
-    // METHOD 3: Localhost detection (automatic)
-    //   Runs in dev mode automatically on localhost
-    //
-    const urlParams = new URLSearchParams(window.location.search);
-    const TEST_PRO_PARAM = urlParams.get('test_pro') === 'true';
+    const COLORS = ['#5267ff', '#1ca889', '#8768ed', '#ff6f4f', '#91a0b6', '#d0a23d'];
 
-    const IS_DEVELOPMENT = window.location.hostname === 'localhost' ||
-        window.location.hostname === '127.0.0.1' ||
-        Security.storage.getItem('scoutlens_test_mode') === 'true';
-
-    // Force Pro mode for testing (only works in dev mode OR with URL param)
-    const FORCE_PRO_FOR_TESTING = TEST_PRO_PARAM || (IS_DEVELOPMENT && Security.storage.getItem('scoutlens_dev_pro') === 'true');
-
-    if (FORCE_PRO_FOR_TESTING) {
-        console.log('%c🔓 DEV MODE: Pro access ENABLED for testing', 'color: #fbbf24; font-weight: bold; font-size: 14px;');
-        console.log('%c   To disable: remove ?test_pro=true from URL or run localStorage.removeItem("scoutlens_dev_pro")', 'color: #94a3b8;');
-        // Immediately enable Pro mode for synchronous render checks
-        state.isPro = true;
-        state.proVerified = true;
-    }
-
-    // Load saved Pro token from localStorage (still needs server verification)
-    // SECURITY: We load the token but ALWAYS verify with server before granting access
-    const savedProToken = Security.storage.getItem('scoutlens_pro_token');
-    if (savedProToken && !FORCE_PRO_FOR_TESTING) {
-        state.proToken = savedProToken;
-        // Will be verified on first Pro feature access
-        state.proVerified = false;
-    }
-
-    // ============================================
-    // AVATAR GENERATOR
-    // ============================================
-    const Avatar = {
-        colors: {
-            'F': { bg: '#ef4444', text: '#fff' },  // Forward - Red
-            'M': { bg: '#f59e0b', text: '#000' },  // Midfielder - Gold
-            'D': { bg: '#22c55e', text: '#fff' },  // Defender - Green
-            'GK': { bg: '#6366f1', text: '#fff' }, // Goalkeeper - Purple
-        },
-
-        getInitials(name) {
-            // Utility function - receives raw data, no sanitization here
-            // Sanitization happens at DOM insertion points
-            const safeName = name || '';
-            return safeName.split(' ').map(n => n[0] || '').slice(0, 2).join('').toUpperCase();
-        },
-
-        getColor(position) {
-            if (!position) return this.colors['M'];
-            const pos = position.toUpperCase();
-            if (this.colors[pos]) return this.colors[pos];
-            const firstChar = pos[0];
-            return this.colors[firstChar] || this.colors['M'];
-        },
-
-        render(name, position, size = 48) {
-            // Receives raw data - sanitization happens at DOM insertion
-            const initials = this.getInitials(name);
-            const color = this.getColor(position);
-            const fontSize = size * 0.4;
-            // Escape initials for safe HTML insertion
-            const safeInitials = Security.escapeHtml(initials);
-
-            return `
-                <div class="player-avatar" style="
-                    width: ${size}px;
-                    height: ${size}px;
-                    min-width: ${size}px;
-                    background: ${color.bg};
-                    color: ${color.text};
-                    border-radius: 50%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-weight: 700;
-                    font-size: ${fontSize}px;
-                    font-family: var(--font-sans);
-                ">${safeInitials}</div>
-            `;
-        }
-    };
-
-    // ============================================
-    // FORMATTERS
-    // ============================================
-    const Format = {
-        value(millions) {
-            if (millions >= 100) return `€${Math.round(millions)}M`;
-            if (millions >= 10) return `€${millions.toFixed(0)}M`;
-            return `€${millions.toFixed(1)}M`;
-        },
-
-        percent(value) {
-            const sign = value >= 0 ? '+' : '';
-            return `${sign}${value.toFixed(0)}%`;
-        },
-
-        position(pos) {
-            const map = { 'F': 'Forward', 'M': 'Midfielder', 'D': 'Defender', 'GK': 'Goalkeeper' };
-            return map[pos] || pos;
-        }
-    };
-
-    // ============================================
-    // UI RENDERING
-    // ============================================
-    const UI = {
-        renderPlayerCard(player, index = null) {
-            // Guard against null/undefined player
-            if (!player || !player.id) {
-                console.warn('Invalid player data in renderPlayerCard');
-                return '';
-            }
-
-            // Check if this is a locked PRO player
-            if (player.locked) {
-                return this.renderLockedCard(player, index);
-            }
-
-            const isInWatchlist = state.watchlist.some(p => p && p.id === player.id);
-            const undervalued = player.undervaluation_pct > 0;
-            const hasReleaseClause = player.release_clause_eur_m && player.release_clause_eur_m > 0;
-            const hasContractExpiry = player.contract_expiry;
-            const isExpiring = player.contract_status === 'expiring';
-            const isVerified = player.valuation_confidence === 'verified' || player.tm_verified;
-            const confidence = player.valuation_confidence || (player.tm_verified ? 'verified' : 'estimated');
-            const isHiddenGem = player.is_hidden_gem || player.league_tier >= 2;
-
-            // League tier badge
-            const tier = player.tier || (player.league_tier || 1);
-            let tierBadge = '';
-            if (tier === 2) {
-                tierBadge = '<span class="tier-badge tier-2" title="Tier 2 League">T2</span>';
-            } else if (tier === 3) {
-                tierBadge = '<span class="tier-badge tier-3" title="Tier 3 League">T3</span>';
-            }
-
-            // Confidence badge
-            const confidenceBadge = confidence === 'verified' ?
-                '<span class="confidence-badge verified" title="Verified market value">✓ Verified</span>' :
-                confidence === 'high' ?
-                    '<span class="confidence-badge high" title="High confidence">TM</span>' :
-                    '<span class="confidence-badge estimated" title="Estimated value">~</span>';
-
-            // Contract badge
-            const contractBadge = isExpiring ?
-                '<span class="contract-badge expiring" title="Contract expiring 2025!">⏰ 2025</span>' :
-                hasContractExpiry && player.contract_expiry <= 2026 ?
-                    `<span class="contract-badge short" title="Contract until ${player.contract_expiry}">${player.contract_expiry}</span>` : '';
-
-            // Hidden gem badge
-            const gemBadge = isHiddenGem ? '<span class="gem-badge" title="Hidden Gem">💎</span>' : '';
-
-            const isComparing = state.compareList.some(p => p.id === player.id);
-
-            return `
-                <div class="player-card ${undervalued ? 'undervalued' : ''} ${isComparing ? 'selected-compare' : ''}" data-player-id="${player.id}">
-                    <input type="checkbox" class="compare-checkbox" data-player-id="${player.id}" 
-                           ${isComparing ? 'checked' : ''} 
-                           data-action="toggle-compare"
-                           title="Add to comparison">
-                    ${index !== null ? `<div class="player-rank">${index + 1}</div>` : ''}
-                    
-                    <div class="player-card-main">
-                        ${Avatar.render(player.name || '', player.position, 48)}
-                        
-                        <div class="player-info">
-                            <div class="player-name">${Security.escapeHtml(player.name || '')} ${gemBadge}</div>
-                            <div class="player-meta">
-                                <span class="player-team">${Security.escapeHtml(player.team || '')}</span>
-                                <span class="player-league">${Security.escapeHtml(player.league || '')} ${tierBadge}</span>
-                                ${confidenceBadge}
-                                ${contractBadge}
-                            </div>
-                        </div>
-                        
-                        <div class="player-value-box">
-                            <div class="player-underval ${undervalued ? 'positive' : 'negative'}">
-                                ${Format.percent(player.undervaluation_pct)}
-                            </div>
-                            <div class="player-value-label">undervalued</div>
-                        </div>
-                    </div>
-                    
-                    <div class="player-card-stats">
-                        <div class="player-stat">
-                            <span class="stat-value">${Format.value(player.market_value_eur_m)}</span>
-                            <span class="stat-label">Market Value</span>
-                        </div>
-                        <div class="player-stat">
-                            <span class="stat-value">${Format.value(player.fair_value_eur_m)}</span>
-                            <span class="stat-label">Fair Value</span>
-                        </div>
-                        ${hasReleaseClause ? `
-                        <div class="player-stat release-clause">
-                            <span class="stat-value">${Format.value(player.release_clause_eur_m)}</span>
-                            <span class="stat-label">Release Clause</span>
-                        </div>
-                        ` : `
-                        <div class="player-stat">
-                            <span class="stat-value">${(player.xgi_per_90 || 0).toFixed(2)}</span>
-                            <span class="stat-label">xGI/90</span>
-                        </div>
-                        `}
-                        <div class="player-stat">
-                            <span class="stat-value">${player.goals || 0}G ${player.assists || 0}A</span>
-                            <span class="stat-label">Output</span>
-                        </div>
-                    </div>
-                    
-                    <button class="player-save-btn ${isInWatchlist ? 'active' : ''}" 
-                            data-player-id="${player.id}"
-                            title="${isInWatchlist ? 'Remove from watchlist' : 'Save to watchlist'}">
-                        ${isInWatchlist ? '★' : '☆'}
-                    </button>
-                </div>
-            `;
-        },
-
-        renderLockedCard(player, index = null) {
-            const name = Security.escapeHtml(player.name || 'Hidden Player');
-            const team = Security.escapeHtml(player.team || '???');
-            const league = Security.escapeHtml(player.league || '???');
-
-            return `
-                <div class="player-card locked" data-action="upgrade">
-                    ${index !== null ? `<div class="player-rank">${index + 1}</div>` : ''}
-                    
-                    <div class="player-card-main">
-                        <div class="player-avatar locked-avatar" style="width:48px;height:48px;min-width:48px;background:var(--bg-elevated);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;">🔒</div>
-                        
-                        <div class="player-info">
-                            <div class="player-name" style="filter: blur(3px);">${name}</div>
-                            <div class="player-meta">
-                                <span class="player-team">${team}</span>
-                                <span class="player-league">${league}</span>
-                            </div>
-                        </div>
-                        
-                        <div class="player-value-box">
-                            <div class="pro-badge" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#000;font-size:0.7rem;padding:4px 10px;border-radius:4px;font-weight:700;">PRO</div>
-                        </div>
-                    </div>
-                    
-                    <div class="locked-overlay" style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(0,0,0,0.9),transparent);padding:1rem;text-align:center;border-radius:0 0 10px 10px;">
-                        <span style="color:#00d4aa;font-weight:600;font-size:0.9rem;">🔓 Unlock with Pro →</span>
-                    </div>
-                </div>
-            `;
-        },
-
-        renderUpgradeCard() {
-            return `
-                <div class="upgrade-card" data-action="upgrade" style="background:linear-gradient(135deg,rgba(251,191,36,0.15),rgba(0,212,170,0.1));border:2px dashed #fbbf24;border-radius:16px;padding:2rem;text-align:center;cursor:pointer;margin:1.5rem 0;transition:all 0.25s ease;">
-                    <div class="upgrade-content">
-                        <div class="upgrade-icon" style="font-size:2.5rem;margin-bottom:1rem;">🔓</div>
-                        <h3 style="color:#fbbf24;font-size:1.3rem;margin-bottom:0.5rem;">Unlock All 150+ Players</h3>
-                        <p style="color:#94a3b8;margin-bottom:1.5rem;">Full access to undervalued players, transfer fees, export reports & alerts</p>
-                        <button class="btn btn-primary upgrade-btn" data-action="upgrade" style="background:#00d4aa;color:#000;padding:12px 24px;border:none;border-radius:8px;font-weight:600;font-size:1rem;cursor:pointer;">Upgrade to Pro - $9/mo</button>
-                    </div>
-                </div>
-            `;
-        },
-
-        renderPlayerDetail(player) {
-            // Guard against null/undefined player
-            if (!player || !player.id) {
-                console.warn('Invalid player data in renderPlayerDetail');
-                return '<div class="error">Invalid player data</div>';
-            }
-
-            const isInWatchlist = state.watchlist.some(p => p && p.id === player.id);
-            const undervalued = (player.undervaluation_pct || 0) > 0;
-
-            return `
-                <div class="player-detail">
-                    <div class="player-detail-header">
-                        ${Avatar.render(player.name || '', player.position, 80)}
-                        <div class="player-detail-info">
-                            <h2>${Security.escapeHtml(player.name || '')}</h2>
-                            <p>${Security.escapeHtml(player.team || '')} · ${Security.escapeHtml(player.league || '')}</p>
-                            <div class="player-detail-tags">
-                                <span class="tag">${Security.escapeHtml(Format.position(player.position || ''))}</span>
-                                <span class="tag">${Security.escapeHtml(String(player.age || ''))} years</span>
-                                <span class="tag">${Security.escapeHtml(player.nationality || '')}</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="player-detail-valuation ${undervalued ? 'positive' : 'negative'}">
-                        <div class="valuation-header">
-                            <span class="valuation-label">${undervalued ? '📈 UNDERVALUED' : '📉 OVERVALUED'}</span>
-                            <span class="valuation-percent">${Format.percent(player.undervaluation_pct)}</span>
-                        </div>
-                        <div class="valuation-comparison">
-                            <div class="valuation-item">
-                                <span class="valuation-value">${Format.value(player.fair_value_eur_m)}</span>
-                                <span class="valuation-sublabel">Our Fair Value</span>
-                            </div>
-                            <div class="valuation-vs">vs</div>
-                            <div class="valuation-item">
-                                <span class="valuation-value">${Format.value(player.market_value_eur_m)}</span>
-                                <span class="valuation-sublabel">Market Value</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="player-detail-stats">
-                        <h3>Performance This Season</h3>
-                        <div class="stats-grid">
-                            <div class="stat-box">
-                                <span class="stat-box-value">${((player.xgi_per_90 != null && !isNaN(player.xgi_per_90)) ? player.xgi_per_90 : 0).toFixed(2)}</span>
-                                <span class="stat-box-label">xGI per 90</span>
-                            </div>
-                            <div class="stat-box">
-                                <span class="stat-box-value">${player.goals != null ? player.goals : 0}</span>
-                                <span class="stat-box-label">Goals</span>
-                            </div>
-                            <div class="stat-box">
-                                <span class="stat-box-value">${player.assists != null ? player.assists : 0}</span>
-                                <span class="stat-box-label">Assists</span>
-                            </div>
-                            <div class="stat-box">
-                                <span class="stat-box-value">${player.games != null ? player.games : 0}</span>
-                                <span class="stat-box-label">Games</span>
-                            </div>
-                            <div class="stat-box">
-                                <span class="stat-box-value">${((player.xG != null && !isNaN(player.xG)) ? player.xG : 0).toFixed(1)}</span>
-                                <span class="stat-box-label">xG</span>
-                            </div>
-                            <div class="stat-box">
-                                <span class="stat-box-value">${((player.xA != null && !isNaN(player.xA)) ? player.xA : 0).toFixed(1)}</span>
-                                <span class="stat-box-label">xA</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="player-detail-actions">
-                        <button class="btn btn-primary btn-lg watchlist-detail-btn" data-player-id="${player.id}">
-                            ${isInWatchlist ? '★ In Watchlist' : '☆ Save to Watchlist'}
-                        </button>
-                        <button class="btn btn-ghost btn-lg share-btn" data-player="${encodeURIComponent(player.name || '')}">
-                            📤 Share
-                        </button>
-                    </div>
-                </div>
-            `;
-        },
-
-        showNotification(message, type = 'info') {
-            // Always escaped - textContent automatically prevents XSS
-            const existing = document.querySelector('.notification');
-            if (existing) existing.remove();
-
-            const notification = document.createElement('div');
-            notification.className = `notification notification-${type}`;
-            notification.textContent = typeof message === 'string' ? message : String(message);
-            document.body.appendChild(notification);
-
-            setTimeout(() => {
-                notification.classList.add('fade-out');
-                setTimeout(() => notification.remove(), 300);
-            }, 2500);
-        }
-    };
-
-    // ============================================
-    // APP
-    // ============================================
-    let liveData = null; // Store live data when fetched
-    let fetchInProgress = false; // Prevent race conditions
-    let eventsBound = false; // Prevent duplicate event listeners
-    let eventAbortController = new AbortController(); // For cleanup
-
-    const App = {
-        async init() {
-            console.log('🔭 ScoutLens initializing...');
-
-            // Safety failsafe: ensure loader is hidden eventually even if script hangs
-            setTimeout(() => {
-                const loader = document.getElementById('loader');
-                if (loader && !loader.classList.contains('fade-out')) {
-                    console.warn('Failsafe: hiding loader after timeout');
-                    this.enterApp();
-                }
-            }, 6000);
-
-            // On mobile, ALWAYS skip landing page and go straight to app
-            const isMobile = window.innerWidth <= 768 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-
-            if (isMobile) {
-                this.enterApp();
-                return;
-            }
-
-            // Desktop: Check if user has visited before
-            const hasVisited = Security.storage.getItem('scoutlens_visited');
-            if (!hasVisited) {
-                // Show landing page for first-time visitors (desktop only)
-                const landing = document.getElementById('landing');
-                const app = document.getElementById('app');
-                const loader = document.getElementById('loader');
-
-                if (landing) landing.classList.remove('hidden');
-                if (app) app.classList.add('hidden');
-                if (loader) loader.classList.add('hidden');
-                return;
-            }
-
-            // Returning user - go straight to app
-            this.enterApp();
-        },
-
-        enterApp() {
-            // Hide landing, show app
-            const landing = document.getElementById('landing');
-            const app = document.getElementById('app');
-            const loader = document.getElementById('loader');
-
-            if (landing) landing.classList.add('hidden');
-            if (app) app.classList.remove('hidden');
-            if (loader) loader.classList.add('fade-out');
-
-            // Mark as visited
-            Security.storage.setItem('scoutlens_visited', 'true');
-
-            // Continue initialization
-            this.initApp();
-        },
-
-        async initApp() {
-            // Safety timeout: always hide loader after 5 seconds max
-            const safetyTimeout = setTimeout(() => {
-                const loader = document.getElementById('loader');
-                const app = document.getElementById('app');
-                if (loader) loader.classList.add('fade-out');
-                if (app) app.classList.remove('hidden');
-            }, 5000);
-
+    const Storage = {
+        get(key, fallback) {
             try {
-                console.log('🔭 Loading ScoutLens app...');
-
-                // Cleanup any existing event listeners before re-binding (allows re-init)
-                this.cleanupEvents();
-
-                this.loadState();
-                this.bindEvents();
-
-                // Render immediately with static data
-                this.renderView('dashboard');
-                this.showDataFreshness();
-
-                // Register service worker
-                if ('serviceWorker' in navigator) {
-                    navigator.serviceWorker.register('sw.js').catch(() => { });
-                }
-
-                // Hide loader (always hide, even on error)
-                clearTimeout(safetyTimeout);
-                setTimeout(() => {
-                    const loader = document.getElementById('loader');
-                    const app = document.getElementById('app');
-                    if (loader) loader.classList.add('fade-out');
-                    if (app) app.classList.remove('hidden');
-                }, 1200);
-
-                // Try to fetch LIVE data in background (non-blocking)
-                this.fetchLiveData();
-
-                console.log('✅ ScoutLens ready');
+                const value = localStorage.getItem(key);
+                return value ? JSON.parse(value) : fallback;
             } catch (error) {
-                console.error('❌ Failed to initialize ScoutLens:', error);
-                clearTimeout(safetyTimeout);
-
-                // Always hide loader and show app, even on error
-                const loader = document.getElementById('loader');
-                const app = document.getElementById('app');
-                if (loader) loader.classList.add('fade-out');
-                if (app) app.classList.remove('hidden');
-
-                // Show error message to user
-                const container = document.getElementById('undervalued-list');
-                if (container) {
-                    container.innerHTML = `
-                        <div class="empty-state">
-                            <span class="empty-state-icon">⚠️</span>
-                            <h3>Failed to Load</h3>
-                            <p>Unable to load player data. Please refresh the page.</p>
-                            <p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.5rem;">Error: ${Security.escapeHtml(error.message || 'Unknown error')}</p>
-                            <button data-action="refresh" class="btn btn-primary" style="margin-top:1rem;">Refresh Page</button>
-                        </div>
-                    `;
-                }
+                return fallback;
             }
         },
-
-        async fetchLiveData() {
-            // Prevent race conditions: only one fetch at a time
-            if (fetchInProgress) {
-                return;
-            }
-
-            fetchInProgress = true;
-            const maxRetries = 2;
-            let retryCount = 0;
-
-            while (retryCount <= maxRetries) {
-                try {
-                    const controller = new AbortController();
-                    const timeout = setTimeout(() => controller.abort(), 15000); // 15s timeout
-
-                    const response = await fetch('/api/players', { signal: controller.signal });
-                    clearTimeout(timeout);
-
-                    if (response.ok) {
-                        liveData = await response.json();
-                        console.log('📡 Live data loaded!', liveData.lastUpdated);
-                        // Re-render with live data
-                        this.renderView(state.currentView);
-                        this.showDataFreshness();
-                        fetchInProgress = false;
-                        return; // Success, exit retry loop
-                    } else if (response.status >= 500 && response.status < 600 && retryCount < maxRetries) {
-                        // Server error (5xx only), retry
-                        retryCount++;
-                        const delay = Math.pow(2, retryCount) * 1000; // Exponential backoff: 2s, 4s
-                        await new Promise(resolve => setTimeout(resolve, delay));
-                        continue;
-                    } else {
-                        // Client error (4xx) or other non-retryable error, don't retry
-                        console.log('📦 API returned error:', response.status);
-                        fetchInProgress = false;
-                        return;
-                    }
-                } catch (e) {
-                    // Network error or timeout only - retry these
-                    const isNetworkError = e.name === 'AbortError' || e.name === 'TypeError' ||
-                        (e.message && e.message.includes('fetch'));
-                    if (isNetworkError && retryCount < maxRetries) {
-                        retryCount++;
-                        const delay = Math.pow(2, retryCount) * 1000; // Exponential backoff: 2s, 4s
-                        await new Promise(resolve => setTimeout(resolve, delay));
-                        continue;
-                    } else {
-                        // Not a network error or max retries reached
-                        console.log('📦 Using static data:', e.message || 'API timeout');
-                        fetchInProgress = false;
-                        return;
-                    }
-                }
-            }
-
-            fetchInProgress = false;
-        },
-
-        getData() {
-            // Return live data if available, otherwise static
-            // Safety check: ensure PLAYER_DATA is defined
-            if (typeof PLAYER_DATA === 'undefined') {
-                console.error('❌ PLAYER_DATA not loaded. Check if data/player_data.js is accessible.');
-                return { undervalued: [], topPerformers: [], risingStars: [], hiddenGems: [], bargains: [] };
-            }
-            return liveData || PLAYER_DATA;
-        },
-
-        showDataFreshness() {
-            // Show when data was last updated
-            const data = this.getData();
-            if (data.lastUpdated) {
-                const lastUpdate = new Date(data.lastUpdated);
-                const now = new Date();
-                const daysDiff = Math.floor((now - lastUpdate) / (1000 * 60 * 60 * 24));
-
-                let freshnessText = '';
-                let freshnessClass = '';
-
-                // Check if using live data
-                const isLive = data.updateFrequency === 'live';
-
-                if (isLive) {
-                    freshnessText = '🟢 Live data';
-                    freshnessClass = 'fresh';
-                } else if (daysDiff === 0) {
-                    freshnessText = 'Updated today';
-                    freshnessClass = 'fresh';
-                } else if (daysDiff <= 3) {
-                    freshnessText = `Updated ${daysDiff} day${daysDiff > 1 ? 's' : ''} ago`;
-                    freshnessClass = 'fresh';
-                } else if (daysDiff <= 7) {
-                    freshnessText = `Updated ${daysDiff} days ago`;
-                    freshnessClass = 'stale';
-                } else {
-                    freshnessText = `⚠️ Data ${daysDiff} days old - may be outdated`;
-                    freshnessClass = 'old';
-                }
-
-                // Add freshness indicator to hero
-                const heroStats = document.querySelector('.hero-stats');
-                if (heroStats && !document.querySelector('.data-freshness')) {
-                    const badge = document.createElement('div');
-                    badge.className = `data-freshness ${freshnessClass}`;
-                    const dot = document.createElement('span');
-                    dot.className = 'freshness-dot';
-                    badge.appendChild(dot);
-                    badge.appendChild(document.createTextNode(Security.escapeHtml(freshnessText)));
-                    badge.style.cssText = `
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 6px;
-                        padding: 6px 12px;
-                        background: ${freshnessClass === 'old' ? 'rgba(248, 113, 113, 0.15)' : 'rgba(0, 212, 170, 0.1)'};
-                        border-radius: 20px;
-                        font-size: 0.75rem;
-                        color: ${freshnessClass === 'old' ? '#f87171' : 'var(--accent-primary)'};
-                        margin-top: 1rem;
-                    `;
-
-                    // Style the dot element we created above
-                    dot.style.cssText = `
-                        width: 6px;
-                        height: 6px;
-                        border-radius: 50%;
-                        background: currentColor;
-                        ${freshnessClass !== 'old' ? 'animation: pulse 2s infinite;' : ''}
-                    `;
-
-                    heroStats.parentNode.insertBefore(badge, heroStats.nextSibling);
-                }
-            }
-        },
-
-        loadState() {
-            const saved = Security.storage.getItem('scoutlens_watchlist');
-            if (saved) {
-                try {
-                    state.watchlist = JSON.parse(saved);
-                } catch (e) {
-                    state.watchlist = [];
-                }
-            }
-        },
-
-        saveState() {
-            Security.storage.setItem('scoutlens_watchlist', JSON.stringify(state.watchlist));
-        },
-
-        cleanupEvents() {
-            // Cleanup all event listeners and reset for potential re-init
-            if (eventsBound) {
-                eventAbortController.abort();
-                eventAbortController = new AbortController(); // Create new controller for re-init
-                eventsBound = false;
-            }
-        },
-
-        bindEvents() {
-            // Prevent duplicate event listeners
-            if (eventsBound) {
-                return;
-            }
-            eventsBound = true;
-
-            const signal = eventAbortController.signal;
-
-            // Helper to handle both click and touch
-            const addMobileHandler = (element, handler) => {
-                if (!element) return;
-                element.addEventListener('click', handler, { signal });
-                element.addEventListener('touchend', (e) => {
-                    e.preventDefault();
-                    handler(e);
-                }, { passive: false, signal });
-            };
-
-            // Mobile hamburger menu
-            this.initMobileMenu();
-
-            // Navigation - with mobile touch support
-            document.querySelectorAll('.nav-link').forEach(link => {
-                const handleNav = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const view = e.currentTarget.dataset.view;
-                    this.switchView(view);
-                };
-                addMobileHandler(link, handleNav);
-            });
-
-            // Landing page buttons - replace inline onclick
-            document.querySelectorAll('[onclick*="enterApp"], .btn[onclick*="enterApp"]').forEach(btn => {
-                const onclick = btn.getAttribute('onclick');
-                if (onclick && onclick.includes('enterApp')) {
-                    btn.removeAttribute('onclick');
-                    addMobileHandler(btn, (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        this.enterApp();
-                    });
-                }
-            });
-
-            // Also handle any remaining onclick handlers
-            document.querySelectorAll('button[onclick]').forEach(btn => {
-                const onclick = btn.getAttribute('onclick');
-                if (onclick && onclick.includes('enterApp')) {
-                    btn.removeAttribute('onclick');
-                    addMobileHandler(btn, (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        this.enterApp();
-                    });
-                }
-            });
-
-            // Upgrade buttons - replace inline onclick
-            document.querySelectorAll('[onclick*="showUpgrade"]').forEach(btn => {
-                btn.removeAttribute('onclick');
-                addMobileHandler(btn, () => this.showUpgrade());
-            });
-
-            // Filter buttons - initialize after DOM is ready
-            // Use setTimeout to ensure button exists (it's in the nav which renders after init)
-            setTimeout(() => {
-                this.initFilterButtons(signal);
-            }, 200);
-
-            // Export button
-            const exportBtn = document.querySelector('[onclick*="exportToCSV"]');
-            if (exportBtn) {
-                exportBtn.removeAttribute('onclick');
-                addMobileHandler(exportBtn, () => this.exportToCSV());
-            }
-
-            // Newsletter button removed - mailing list feature deprecated
-
-            // Methodology link
-            const methodologyLink = document.getElementById('methodology-link');
-            if (methodologyLink) {
-                methodologyLink.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    this.openModal('methodology-modal');
-                });
-            }
-
-            // Email forms removed - mailing list feature deprecated
-
-            // Modal closes - use delegation for dynamically created modals
-            document.addEventListener('click', (e) => {
-                if (e.target.classList.contains('modal-close') || e.target.closest('.modal-close')) {
-                    const modal = e.target.closest('.modal') || document.querySelector('.modal.active');
-                    if (modal) modal.remove();
-                }
-            }, { signal });
-
-            document.addEventListener('touchend', (e) => {
-                if (e.target.classList.contains('modal-close') || e.target.closest('.modal-close')) {
-                    e.preventDefault();
-                    const modal = e.target.closest('.modal') || document.querySelector('.modal.active');
-                    if (modal) modal.remove();
-                }
-            }, { passive: false, signal });
-
-            document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
-                addMobileHandler(backdrop, () => {
-                    const modal = backdrop.closest('.modal');
-                    if (modal) modal.remove();
-                });
-            });
-
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    document.querySelectorAll('.modal.active').forEach(m => m.remove());
-                }
-            }, { signal });
-
-            // Delegated events - use both click and touchend for mobile
-            const handleInteraction = (e) => {
-                // Prevent double-firing on touch devices
-                if (e.type === 'touchend') {
-                    e.preventDefault();
-                }
-
-                // Player card click
-                const card = e.target.closest('.player-card');
-                if (card && !e.target.closest('.player-save-btn') && !e.target.closest('.compare-checkbox')) {
-                    const playerId = parseInt(card.dataset.playerId);
-                    // Check if it's a locked card
-                    if (card.classList.contains('locked')) {
-                        this.showUpgrade();
-                    } else {
-                        this.showPlayerDetail(playerId);
-                    }
-                }
-
-                // Save button
-                const saveBtn = e.target.closest('.player-save-btn, .watchlist-detail-btn');
-                if (saveBtn) {
-                    e.stopPropagation();
-                    const playerId = parseInt(saveBtn.dataset.playerId);
-                    this.toggleWatchlist(playerId);
-                }
-
-                // Share button
-                const shareBtn = e.target.closest('.share-btn');
-                if (shareBtn) {
-                    const playerName = decodeURIComponent(shareBtn.dataset.player);
-                    this.sharePlayer(playerName);
-                }
-
-                // Upgrade card or button
-                const upgradeCard = e.target.closest('.upgrade-card, .upgrade-btn, [data-action="upgrade"]');
-                if (upgradeCard) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    this.showUpgrade();
-                    return;
-                }
-
-                // Compare checkbox
-                const compareCheckbox = e.target.closest('.compare-checkbox[data-action="toggle-compare"]');
-                if (compareCheckbox) {
-                    e.stopPropagation();
-                    const playerId = parseInt(compareCheckbox.dataset.playerId);
-                    this.toggleCompare(playerId);
-                    return;
-                }
-
-                // Data-action handlers
-                const actionElement = e.target.closest('[data-action]');
-                if (actionElement) {
-                    const action = actionElement.dataset.action;
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    switch (action) {
-                        case 'show-comparison':
-                            this.showComparison();
-                            break;
-                        case 'clear-compare':
-                            this.clearCompare();
-                            break;
-                        case 'close-comparison':
-                            this.closeComparison();
-                            break;
-                        case 'show-pro-activation':
-                            this.showProActivation();
-                            break;
-                        case 'upgrade':
-                            const modal = actionElement.closest('.modal');
-                            if (modal) modal.remove();
-                            this.showUpgrade();
-                            break;
-                        case 'page-prev':
-                            if (state.pagination.currentPage > 1) {
-                                state.pagination.currentPage--;
-                                this.renderView(state.currentView);
-                            }
-                            break;
-                        case 'refresh':
-                            window.location.reload();
-                            break;
-                        case 'apply-filters':
-                            this.applyFilters();
-                            break;
-                        case 'reset-filters':
-                            this.resetFilters();
-                            break;
-                        case 'toggle-filters':
-                            this.toggleFilters();
-                            break;
-                        case 'page-next':
-                            let totalItems = 0;
-                            if (state.currentView === 'gems') {
-                                const data = this.getData();
-                                const lowerLeagues = ['Championship', 'Eredivisie', 'Primeira Liga', 'Serie A Brasil', 'Série A'];
-                                let allGems = data.hiddenGems || [];
-                                if (!allGems.length) {
-                                    const allPlayers = [
-                                        ...(data.undervalued || []),
-                                        ...(data.topPerformers || []),
-                                        ...(data.risingStars || [])
-                                    ];
-                                    allGems = allPlayers.filter(p =>
-                                        lowerLeagues.some(l => p.league?.includes(l)) ||
-                                        p.tier === 2 ||
-                                        p.is_hidden_gem
-                                    );
-                                }
-                                totalItems = allGems.length;
-                            } else if (state.currentView === 'watchlist') {
-                                totalItems = state.watchlist.length;
-                            }
-                            const maxPage = Math.ceil(totalItems / state.pagination.itemsPerPage);
-                            if (state.pagination.currentPage < maxPage) {
-                                state.pagination.currentPage++;
-                                this.renderView(state.currentView);
-                            }
-                            break;
-                    }
-                    return;
-                }
-
-                // Form submissions
-                const form = e.target.closest('form[data-action]');
-                if (form) {
-                    e.preventDefault();
-                    const action = form.dataset.action;
-                    if (action === 'verify-pro-email') {
-                        this.verifyProEmail(e);
-                    }
-                    // Note: 'submit-email' action removed - mailing list deprecated
-                    return;
-                }
-
-                // Modal backdrop close
-                const backdrop = e.target.closest('.modal-backdrop');
-                if (backdrop) {
-                    const modal = backdrop.closest('.modal');
-                    if (modal) {
-                        modal.remove();
-                        // Cleanup modal-specific event listeners if needed
-                        // (Global listeners remain bound for app lifetime)
-                    }
-                }
-            };
-
-            document.addEventListener('click', handleInteraction, { signal });
-            document.addEventListener('touchend', handleInteraction, { passive: false, signal });
-
-            // Also handle upgrade cards that might be dynamically added
-            document.addEventListener('click', (e) => {
-                if (e.target.closest('.upgrade-card, .upgrade-btn, [data-action="upgrade"]')) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    this.showUpgrade();
-                }
-            }, { signal });
-
-            document.addEventListener('touchend', (e) => {
-                if (e.target.closest('.upgrade-card, .upgrade-btn, [data-action="upgrade"]')) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    this.showUpgrade();
-                }
-            }, { passive: false, signal });
-        },
-
-        switchView(viewId) {
-            // Reset pagination when switching views
-            state.pagination.currentPage = 1;
-
-            // Update nav
-            document.querySelectorAll('.nav-link').forEach(link => {
-                link.classList.toggle('active', link.dataset.view === viewId);
-            });
-
-            // Update views
-            document.querySelectorAll('.view').forEach(view => {
-                view.classList.toggle('active', view.id === `view-${viewId}`);
-            });
-
-            // Show/hide hero
-            const hero = document.getElementById('hero');
-            if (hero) {
-                hero.style.display = viewId === 'dashboard' ? 'block' : 'none';
-            }
-
-            state.currentView = viewId;
-            this.renderView(viewId);
-        },
-
-        renderView(viewId) {
-            switch (viewId) {
-                case 'dashboard':
-                    this.renderUndervalued();
-                    break;
-                case 'performers':
-                    this.renderPerformers();
-                    break;
-                case 'rising':
-                    this.renderRising();
-                    break;
-                case 'gems':
-                    this.renderGems();
-                    break;
-                case 'bargains':
-                    this.renderBargains();
-                    break;
-                case 'rumors':
-                    this.renderRumors();
-                    break;
-                case 'watchlist':
-                    this.renderWatchlist();
-                    break;
-            }
-        },
-
-        renderUndervalued() {
-            const container = document.getElementById('undervalued-list');
-            if (!container) return;
-
+        set(key, value) {
             try {
-                const data = this.getData();
-                let allPlayers = data.free?.undervalued || data.undervalued || [];
-
-                // Apply filters and search
-                allPlayers = this.filterAndSortPlayers(allPlayers);
-
-                let html = '';
-
-                if (state.isPro) {
-                    html = allPlayers.map((p, i) => UI.renderPlayerCard(p, i)).join('');
-                } else {
-                    // FREE: Show only first 5
-                    const freePlayers = allPlayers.slice(0, 5);
-                    const proPlayers = allPlayers.slice(5);
-
-                    html = freePlayers.map((p, i) => UI.renderPlayerCard(p, i)).join('');
-
-                    // ALWAYS show upgrade card after free players
-                    html += UI.renderUpgradeCard();
-
-                    if (proPlayers.length > 0) {
-                        html += `<div class="pro-section-header">🔒 ${proPlayers.length} more undervalued players with Pro</div>`;
-                        // Show locked previews
-                        html += proPlayers.slice(0, 5).map((p, i) => UI.renderLockedCard(p, freePlayers.length + i)).join('');
-                    }
-                }
-
-                if (allPlayers.length === 0) {
-                    html = `
-                        <div class="empty-state">
-                            <span class="empty-state-icon">🔍</span>
-                            <h3>No players found</h3>
-                            <p>Try adjusting your filters or search terms.</p>
-                            <button class="btn btn-ghost" data-action="reset-filters" style="margin-top:1rem;">Reset Filters</button>
-                        </div>
-                    `;
-                }
-
-                container.innerHTML = html;
-            } catch (e) {
-                console.error('Error rendering undervalued players:', e);
-                container.innerHTML = '<div class="error-state" style="padding:2rem;text-align:center;color:var(--text-muted);"><p>⚠️ Failed to load players. Please refresh the page.</p></div>';
-            }
-        },
-
-        renderPerformers() {
-            const container = document.getElementById('performers-list');
-            if (!container) return;
-
-            try {
-                const data = this.getData();
-                let allPlayers = data.free?.topPerformers || data.topPerformers || [];
-
-                // Apply filters and search
-                allPlayers = this.filterAndSortPlayers(allPlayers);
-
-                let html = '';
-
-                if (state.isPro) {
-                    html = allPlayers.map((p, i) => UI.renderPlayerCard(p, i)).join('');
-                } else {
-                    const freePlayers = allPlayers.slice(0, 5);
-                    const proPlayers = allPlayers.slice(5);
-
-                    html = freePlayers.map((p, i) => UI.renderPlayerCard(p, i)).join('');
-
-                    if (proPlayers.length > 0) {
-                        html += `<div class="pro-section-header">🔒 ${proPlayers.length} more top performers with Pro</div>`;
-                        html += proPlayers.slice(0, 3).map((p, i) => UI.renderLockedCard(p, freePlayers.length + i)).join('');
-                        html += UI.renderUpgradeCard();
-                    }
-                }
-
-                if (allPlayers.length === 0) {
-                    html = `
-                        <div class="empty-state">
-                            <span class="empty-state-icon">🔍</span>
-                            <h3>No performers found</h3>
-                            <button class="btn btn-ghost" data-action="reset-filters" style="margin-top:1rem;">Reset Filters</button>
-                        </div>
-                    `;
-                }
-
-                container.innerHTML = html;
-            } catch (e) {
-                console.error('Error rendering performers:', e);
-                container.innerHTML = '<div class="error-state" style="padding:2rem;text-align:center;color:var(--text-muted);"><p>⚠️ Failed to load players. Please refresh the page.</p></div>';
-            }
-        },
-
-        renderRising() {
-            const container = document.getElementById('rising-list');
-            if (!container) return;
-
-            try {
-                const data = this.getData();
-                let allPlayers = data.free?.risingStars || data.risingStars || [];
-
-                // Apply filters and search
-                allPlayers = this.filterAndSortPlayers(allPlayers);
-
-                let html = '';
-
-                if (state.isPro) {
-                    html = allPlayers.map((p, i) => UI.renderPlayerCard(p, i)).join('');
-                } else {
-                    const freePlayers = allPlayers.slice(0, 5);
-                    const proPlayers = allPlayers.slice(5);
-
-                    html = freePlayers.map((p, i) => UI.renderPlayerCard(p, i)).join('');
-
-                    if (proPlayers.length > 0) {
-                        html += `<div class="pro-section-header">🔒 ${proPlayers.length} more rising stars with Pro</div>`;
-                        html += proPlayers.slice(0, 3).map((p, i) => UI.renderLockedCard(p, freePlayers.length + i)).join('');
-                        html += UI.renderUpgradeCard();
-                    }
-                }
-
-                if (allPlayers.length === 0) {
-                    html = `
-                        <div class="empty-state">
-                            <span class="empty-state-icon">🔍</span>
-                            <h3>No rising stars found</h3>
-                            <button class="btn btn-ghost" data-action="reset-filters" style="margin-top:1rem;">Reset Filters</button>
-                        </div>
-                    `;
-                }
-
-                container.innerHTML = html;
-            } catch (e) {
-                console.error('Error rendering rising stars:', e);
-                container.innerHTML = '<div class="error-state" style="padding:2rem;text-align:center;color:var(--text-muted);"><p>⚠️ Failed to load players. Please refresh the page.</p></div>';
-            }
-        },
-
-        renderGems() {
-            const container = document.getElementById('gems-list');
-            if (!container) return;
-
-            try {
-                const data = this.getData();
-                // Hidden gems = players from lower leagues (Championship, Eredivisie, Portugal, Brazil, etc.)
-                const lowerLeagues = ['Championship', 'Eredivisie', 'Primeira Liga', 'Serie A Brasil', 'Série A'];
-
-                let allGems = [];
-
-                // Get gems from API structure or static data
-                if (data.free?.hiddenGems) {
-                    allGems = [...(data.free.hiddenGems || []), ...(data.pro?.hiddenGems || [])];
-                } else if (data.hiddenGems) {
-                    allGems = data.hiddenGems;
-                } else {
-                    // Filter from undervalued/performers for lower league players
-                    const allPlayers = [
-                        ...(data.undervalued || []),
-                        ...(data.topPerformers || []),
-                        ...(data.risingStars || [])
-                    ];
-                    allGems = allPlayers.filter(p =>
-                        lowerLeagues.some(l => p.league?.includes(l)) ||
-                        p.tier === 2 ||
-                        p.is_hidden_gem
-                    );
-                }
-
-                // Remove duplicates
-                const seen = new Set();
-                allGems = allGems.filter(p => {
-                    if (seen.has(p.name)) return false;
-                    seen.add(p.name);
-                    return true;
-                });
-
-                // Apply filters and search
-                allGems = this.filterAndSortPlayers(allGems);
-
-                // Show ALL hidden gems (they're from lower leagues - main value prop)
-                // Add pagination for large lists
-                const itemsPerPage = state.pagination.itemsPerPage;
-                const currentPage = state.pagination.currentPage;
-                const totalPages = Math.ceil(allGems.length / itemsPerPage);
-                const startIdx = (currentPage - 1) * itemsPerPage;
-                const endIdx = startIdx + itemsPerPage;
-                const paginatedGems = allGems.slice(startIdx, endIdx);
-
-                let html = '';
-
-                if (allGems.length === 0) {
-                    html = `
-                        <div class="empty-state">
-                            <span class="empty-state-icon">🔍</span>
-                            <h3>No hidden gems found</h3>
-                            <p>Try adjusting your filters or search terms.</p>
-                            <button class="btn btn-ghost" data-action="reset-filters" style="margin-top:1rem;">Reset Filters</button>
-                        </div>
-                    `;
-                } else {
-                    // Show paginated gems
-                    html = paginatedGems.map((p, i) => UI.renderPlayerCard(p, startIdx + i)).join('');
-
-                    // Add pagination controls if more than one page
-                    if (totalPages > 1) {
-                        html += `<div class="pagination-controls" style="display:flex;justify-content:center;align-items:center;gap:1rem;margin:2rem 0;padding:1rem;">
-                            <button class="btn btn-ghost" data-action="page-prev" ${currentPage === 1 ? 'disabled' : ''} style="min-width:44px;min-height:44px;">←</button>
-                            <span style="color:var(--text-secondary);">Page ${currentPage} of ${totalPages}</span>
-                            <button class="btn btn-ghost" data-action="page-next" ${currentPage === totalPages ? 'disabled' : ''} style="min-width:44px;min-height:44px;">→</button>
-                        </div>`;
-                    }
-                }
-
-                // ALWAYS show upgrade card - even if showing all gems (for other Pro features)
-                if (!state.isPro) {
-                    html += UI.renderUpgradeCard();
-                }
-
-                container.innerHTML = html;
-            } catch (e) {
-                console.error('Error rendering hidden gems:', e);
-                container.innerHTML = '<div class="error-state" style="padding:2rem;text-align:center;color:var(--text-muted);"><p>⚠️ Failed to load players. Please refresh the page.</p></div>';
-            }
-        },
-
-        renderBargains() {
-            const container = document.getElementById('bargains-list');
-            if (!container) return;
-
-            try {
-                const data = this.getData();
-
-                // Get players with expiring contracts
-                let allBargains = [];
-
-                if (data.bargains) {
-                    allBargains = data.bargains;
-                } else if (data.expiringContracts) {
-                    allBargains = data.expiringContracts;
-                } else {
-                    const allPlayers = [
-                        ...(data.undervalued || []),
-                        ...(data.topPerformers || []),
-                        ...(data.risingStars || []),
-                        ...(data.hiddenGems || [])
-                    ];
-                    allBargains = allPlayers.filter(p =>
-                        p.contract_expiry && p.contract_expiry <= 2026
-                    );
-                }
-
-                const seen = new Set();
-                allBargains = allBargains.filter(p => {
-                    if (seen.has(p.name)) return false;
-                    seen.add(p.name);
-                    return true;
-                });
-
-                // Apply filters and search
-                allBargains = this.filterAndSortPlayers(allBargains);
-
-                let html = '';
-
-                if (state.isPro) {
-                    html = allBargains.map((p, i) => UI.renderPlayerCard(p, i)).join('');
-                } else {
-                    const freePlayers = allBargains.slice(0, 5);
-                    const proPlayers = allBargains.slice(5);
-
-                    if (freePlayers.length > 0) {
-                        html = `<div class="bargains-info" style="background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.2);border-radius:8px;padding:1rem;margin-bottom:1rem;">
-                            <strong style="color:#f87171;">⏰ Expiring 2025</strong> = Free agent soon! Clubs can negotiate pre-contracts now.
-                        </div>`;
-                        html += freePlayers.map((p, i) => UI.renderPlayerCard(p, i)).join('');
-
-                        if (proPlayers.length > 0) {
-                            html += `<div class="pro-section-header">🔒 ${proPlayers.length} more bargains with Pro</div>`;
-                            html += proPlayers.slice(0, 3).map((p, i) => UI.renderLockedCard(p, freePlayers.length + i)).join('');
-                        }
-                        html += UI.renderUpgradeCard();
-                    }
-                }
-
-                if (allBargains.length === 0) {
-                    html = `
-                        <div class="empty-state">
-                            <span class="empty-state-icon">🔍</span>
-                            <h3>No bargains found</h3>
-                            <button class="btn btn-ghost" data-action="reset-filters" style="margin-top:1rem;">Reset Filters</button>
-                        </div>
-                    `;
-                }
-
-                container.innerHTML = html;
-            } catch (e) {
-                console.error('Error rendering bargains:', e);
-                container.innerHTML = '<div class="error-state" style="padding:2rem;text-align:center;color:var(--text-muted);"><p>⚠️ Failed to load players. Please refresh the page.</p></div>';
-            }
-        },
-
-        async renderRumors() {
-            const container = document.getElementById('rumors-list');
-            if (!container) return;
-
-            try {
-                // Fetch rumors from live API (automatic updates)
-                let rumors = [];
-                try {
-                    // Try API endpoint first (live data)
-                    const response = await fetch('/api/rumors');
-                    if (response.ok) {
-                        const data = await response.json();
-                        rumors = data.rumors || [];
-
-                        // Filter expired rumors
-                        const today = new Date();
-                        rumors = rumors.filter(r => {
-                            if (!r.expires) return true; // Keep if no expiry
-                            const expiry = new Date(r.expires);
-                            return expiry > today;
-                        }).sort((a, b) => {
-                            // Sort by date (newest first)
-                            return new Date(b.date) - new Date(a.date);
-                        });
-                    } else {
-                        throw new Error('API returned error');
-                    }
-                } catch (error) {
-                    console.warn('Could not fetch live rumors, trying fallback:', error);
-                    // Fallback: Try static JSON file
-                    try {
-                        const response = await fetch('/data/rumors.json');
-                        const data = await response.json();
-                        const today = new Date();
-                        rumors = (data.rumors || []).filter(r => {
-                            if (!r.expires) return true;
-                            const expiry = new Date(r.expires);
-                            return expiry > today;
-                        }).sort((a, b) => new Date(b.date) - new Date(a.date));
-                    } catch (fallbackError) {
-                        console.warn('Could not load rumors.json, using minimal fallback');
-                        // Minimal fallback
-                        rumors = [];
-                    }
-                }
-
-                let html = '';
-
-                html += rumors.map(r => `
-                    <div class="rumor-card">
-                        <div class="rumor-header">
-                            <div>
-                                <div class="rumor-player">
-                                    ${Security.escapeHtml(r.player || '')}
-                                    ${r.verified ? '<span class="verified-badge" title="Verified source">✓</span>' : ''}
-                                </div>
-                                <div class="rumor-details">${Security.escapeHtml(r.from || '')} → ${Security.escapeHtml(r.to || '')}</div>
-                            </div>
-                            <span class="rumor-badge ${Security.escapeHtml(r.status || '')}">${r.status === 'hot' ? '🔥 HOT' : '⚡ WARM'}</span>
-                        </div>
-                        <div class="rumor-details" style="margin-top: 0.5rem;">
-                            <strong>Fee:</strong> ${Security.escapeHtml(r.fee || '')}
-                        </div>
-                        <div class="rumor-source">
-                            📰 ${Security.escapeHtml(r.source || '')} • ${Security.escapeHtml(this.formatRumorDate(r.date || ''))}
-                        </div>
-                    </div>
-                `).join('');
-
-                if (rumors.length === 0) {
-                    html = `
-                        <div class="empty-state">
-                            <span class="empty-state-icon">📰</span>
-                            <h3>No Active Rumors</h3>
-                            <p>Check back soon for the latest transfer news!</p>
-                        </div>
-                    `;
-                }
-
-                html += `
-                    <div style="text-align: center; padding: 2rem; color: var(--text-muted);">
-                        <p>Want more rumors and exclusive transfer intel?</p>
-                        <button class="btn btn-primary" data-action="upgrade">
-                            Upgrade to Pro →
-                        </button>
-                    </div>
-                `;
-
-                container.innerHTML = html;
-            } catch (e) {
-                console.error('Error rendering rumors:', e);
-                container.innerHTML = '<div class="error-state" style="padding:2rem;text-align:center;color:var(--text-muted);"><p>⚠️ Failed to load rumors. Please refresh the page.</p></div>';
-            }
-        },
-
-        showUpgrade() {
-            // PAYMENT OPTIONS - Stripe Payment Links (Anonymous & Professional)
-            // To set up: https://dashboard.stripe.com/payment-links
-            // 1. Create Payment Link for $9.99/month (recurring)
-            // 2. Create Payment Link for $79/year (recurring)
-            // 3. Replace the links below with your actual Stripe Payment Link IDs
-
-            const STRIPE_MONTHLY = 'https://buy.stripe.com/[YOUR_MONTHLY_LINK_ID]';
-            const STRIPE_ANNUAL = 'https://buy.stripe.com/[YOUR_ANNUAL_LINK_ID]';
-
-            // ============================================
-            // PAYPAL HOSTED BUTTONS (ANONYMOUS - NO BUSINESS ACCOUNT NEEDED)
-            // ============================================
-            // Step 1: Go to https://www.paypal.com → Tools → PayPal Buttons
-            // Step 2: Create Subscription button for $9.99/month
-            // Step 3: Create Subscription button for $79/year
-            // Step 4: Copy the hosted_button_id from each button
-            // Step 5: Paste IDs below (replace YOUR_MONTHLY_ID and YOUR_ANNUAL_ID)
-            // Step 6: Set USE_PAYPAL_BUTTONS = true
-            // See PAYPAL_HOSTED_BUTTONS_SETUP.md for detailed guide
-
-            const PAYPAL_MONTHLY_BUTTON = 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PASTE_MONTHLY_ID_HERE';
-            const PAYPAL_ANNUAL_BUTTON = 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PASTE_ANNUAL_ID_HERE';
-
-            // Fallback: PayPal.me (only used if buttons not configured)
-            // NOTE: This will show your personal name - use Hosted Buttons instead!
-            // For now, using generic name to hide personal account
-            const PAYPAL_BUSINESS_NAME = 'MustafaAlpARI';
-            const PAYPAL_MONTHLY_ME = `https://paypal.me/${PAYPAL_BUSINESS_NAME}/9.99`;
-            const PAYPAL_ANNUAL_ME = `https://paypal.me/${PAYPAL_BUSINESS_NAME}/72`;
-
-            // Set to true after you create PayPal Hosted Buttons and add the IDs above
-            // For now, using PayPal.me (works immediately, no setup needed)
-            let USE_PAYPAL_BUTTONS = false; // ⬅️ Set to true for total anonymity (requires button IDs)
-            const PAYMENT_PROVIDER = 'paypal'; // ✅ Using PayPal as primary payment method
-
-            // Failsafe: Check if IDs are still placeholders
-            const isMonthlyPlaceholder = PAYPAL_MONTHLY_BUTTON.includes('PASTE_');
-            const isAnnualPlaceholder = PAYPAL_ANNUAL_BUTTON.includes('PASTE_');
-
-            if (USE_PAYPAL_BUTTONS && (isMonthlyPlaceholder || isAnnualPlaceholder)) {
-                console.warn('⚠️ PayPal Hosted Button IDs are missing or invalid. Falling back to PayPal.me.');
-                USE_PAYPAL_BUTTONS = false;
-            }
-
-            const MONTHLY_LINK = USE_PAYPAL_BUTTONS ? PAYPAL_MONTHLY_BUTTON : PAYPAL_MONTHLY_ME;
-            const ANNUAL_LINK = USE_PAYPAL_BUTTONS ? PAYPAL_ANNUAL_BUTTON : PAYPAL_ANNUAL_ME;
-
-            // Check if Stripe links are configured
-            const isStripeConfigured = !STRIPE_MONTHLY.includes('[YOUR_');
-            if (!isStripeConfigured && PAYMENT_PROVIDER === 'stripe') {
-                console.warn('⚠️ Stripe Payment Links not configured. Please set up in Stripe Dashboard.');
-                // Fallback to PayPal if Stripe not configured
-                const MONTHLY_LINK = PAYPAL_MONTHLY_ME;
-                const ANNUAL_LINK = PAYPAL_ANNUAL_ME;
-            }
-
-            // Remove existing modal if any
-            const existingModal = document.getElementById('upgrade-modal');
-            if (existingModal) existingModal.remove();
-
-            // Show upgrade modal - MORE VISIBLE
-            const modal = document.createElement('div');
-            modal.className = 'modal active';
-            modal.id = 'upgrade-modal';
-            modal.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:1rem;';
-            modal.innerHTML = `
-                <div class="modal-backdrop" style="position:absolute;inset:0;background:rgba(0,0,0,0.95);cursor:pointer;"></div>
-                <div class="modal-content upgrade-modal-content" style="position:relative;background:#151a21;border:2px solid #00d4aa;border-radius:20px;max-width:500px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,212,170,0.3);">
-                    <button class="modal-close" type="button" style="position:absolute;top:15px;right:15px;background:rgba(255,255,255,0.1);border:none;color:#fff;font-size:1.5rem;cursor:pointer;padding:10px;min-width:44px;min-height:44px;border-radius:8px;z-index:10;">×</button>
-                    <div class="upgrade-modal-body" style="padding:2rem;text-align:center;">
-                        <div class="upgrade-header" style="margin-bottom:2rem;">
-                            <span style="font-size:3rem;display:block;margin-bottom:1rem;">🔭</span>
-                            <h2 style="font-size:1.8rem;background:linear-gradient(135deg,#fbbf24,#00d4aa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:0.5rem;">ScoutLens Pro</h2>
-                            <p style="color:#94a3b8;">Get the edge with complete player intelligence</p>
-                        </div>
-                        
-                        <div class="upgrade-features" style="text-align:left;background:#1c232d;border-radius:10px;padding:1.5rem;margin-bottom:2rem;">
-                            <div style="padding:0.5rem 0;color:#f1f5f9;">✅ 150+ undervalued players (not just top 5)</div>
-                            <div style="padding:0.5rem 0;color:#f1f5f9;">✅ Transfer fee analysis & ROI tracking</div>
-                            <div style="padding:0.5rem 0;color:#f1f5f9;">✅ All 5 major leagues covered</div>
-                            <div style="padding:0.5rem 0;color:#f1f5f9;">✅ Export reports to CSV/PDF</div>
-                            <div style="padding:0.5rem 0;color:#f1f5f9;">✅ Price drop alert notifications</div>
-                            <div style="padding:0.5rem 0;color:#f1f5f9;">✅ Historical value trends</div>
-                        </div>
-                        
-                        <div class="upgrade-pricing" style="display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;">
-                            <a href="${MONTHLY_LINK}" target="_blank" rel="noopener noreferrer" class="payment-link" style="flex:1;min-width:140px;background:#1c232d;border:2px solid #333;border-radius:10px;padding:1.5rem;cursor:pointer;transition:all 0.2s;text-decoration:none;display:block;">
-                                <div style="font-size:2rem;font-weight:700;color:#f1f5f9;">$9<span style="font-size:0.9rem;font-weight:400;color:#94a3b8;">/mo</span></div>
-                                <div style="color:#64748b;font-size:0.85rem;margin-top:0.25rem;">Monthly</div>
-                            </a>
-                            <a href="${ANNUAL_LINK}" target="_blank" rel="noopener noreferrer" class="payment-link" style="flex:1;min-width:140px;background:linear-gradient(135deg,rgba(251,191,36,0.1),transparent);border:2px solid #fbbf24;border-radius:10px;padding:1.5rem;cursor:pointer;position:relative;text-decoration:none;display:block;">
-                                <div style="position:absolute;top:-10px;right:10px;background:#fbbf24;color:#000;font-size:0.7rem;padding:3px 8px;border-radius:10px;font-weight:700;">BEST VALUE</div>
-                                <div style="font-size:2rem;font-weight:700;color:#f1f5f9;">$72<span style="font-size:0.9rem;font-weight:400;color:#94a3b8;">/yr</span></div>
-                                <div style="color:#fbbf24;font-size:0.85rem;margin-top:0.25rem;">$6/mo - Save 33%</div>
-                            </a>
-                        </div>
-                        
-                        <p style="color:#64748b;font-size:0.8rem;">Cancel anytime. 7-day money-back guarantee.</p>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(modal);
-
-            // Add event listeners for mobile compatibility (instead of inline onclick)
-            const backdrop = modal.querySelector('.modal-backdrop');
-            const closeBtn = modal.querySelector('.modal-close');
-            const paymentLinks = modal.querySelectorAll('.payment-link');
-
-            const closeModal = () => modal.remove();
-
-            backdrop.addEventListener('click', closeModal);
-            backdrop.addEventListener('touchend', (e) => { e.preventDefault(); closeModal(); });
-
-            closeBtn.addEventListener('click', closeModal);
-            closeBtn.addEventListener('touchend', (e) => { e.preventDefault(); closeModal(); });
-
-            // Ensure payment links work on mobile
-            paymentLinks.forEach(link => {
-                link.addEventListener('touchstart', () => {
-                    link.style.opacity = '0.7';
-                });
-                link.addEventListener('touchend', () => {
-                    link.style.opacity = '1';
-                });
-            });
-        },
-
-        renderWatchlist() {
-            const container = document.getElementById('watchlist-list');
-            if (!container) return;
-
-            try {
-                if (state.watchlist.length === 0) {
-                    container.innerHTML = `
-                    <div class="empty-state">
-                        <span class="empty-state-icon">★</span>
-                        <h3>No saved players yet</h3>
-                        <p>Click the star on any player to add them here.</p>
-                    </div>
-                `;
-                    return;
-                }
-
-                // Apply filters and search to watchlist too
-                let filteredWatchlist = this.filterAndSortPlayers(state.watchlist);
-
-                // Add pagination for large watchlists
-                const itemsPerPage = state.pagination.itemsPerPage;
-                const currentPage = state.pagination.currentPage;
-                const totalPages = Math.ceil(filteredWatchlist.length / itemsPerPage);
-                const startIdx = (currentPage - 1) * itemsPerPage;
-                const endIdx = startIdx + itemsPerPage;
-                const paginatedWatchlist = filteredWatchlist.slice(startIdx, endIdx);
-
-                let html = '';
-
-                if (filteredWatchlist.length === 0) {
-                    html = `
-                        <div class="empty-state">
-                            <span class="empty-state-icon">🔍</span>
-                            <h3>No matches in watchlist</h3>
-                            <button class="btn btn-ghost" data-action="reset-filters" style="margin-top:1rem;">Reset Filters</button>
-                        </div>
-                    `;
-                } else {
-                    html = paginatedWatchlist.map((p, i) => UI.renderPlayerCard(p, startIdx + i)).join('');
-
-                    // Add pagination controls if more than one page
-                    if (totalPages > 1) {
-                        html += `<div class="pagination-controls" style="display:flex;justify-content:center;align-items:center;gap:1rem;margin:2rem 0;padding:1rem;">
-                            <button class="btn btn-ghost" data-action="page-prev" ${currentPage === 1 ? 'disabled' : ''} style="min-width:44px;min-height:44px;">←</button>
-                            <span style="color:var(--text-secondary);">Page ${currentPage} of ${totalPages}</span>
-                            <button class="btn btn-ghost" data-action="page-next" ${currentPage === totalPages ? 'disabled' : ''} style="min-width:44px;min-height:44px;">→</button>
-                        </div>`;
-                    }
-                }
-
-                container.innerHTML = html;
-            } catch (e) {
-                console.error('Error rendering watchlist:', e);
-                container.innerHTML = '<div class="error-state" style="padding:2rem;text-align:center;color:var(--text-muted);"><p>⚠️ Failed to load watchlist. Please refresh the page.</p></div>';
-            }
-        },
-
-        showPlayerDetail(playerId) {
-            // Find player in all lists
-            const data = this.getData();
-            const allPlayers = [
-                ...(data.undervalued || []),
-                ...(data.topPerformers || []),
-                ...(data.risingStars || []),
-                ...state.watchlist
-            ];
-
-            const player = allPlayers.find(p => p.id === playerId);
-            if (!player) return;
-
-            const modalBody = document.getElementById('player-modal-body');
-            modalBody.innerHTML = UI.renderPlayerDetail(player);
-            this.openModal('player-modal');
-        },
-
-        toggleWatchlist(playerId) {
-            // Find player
-            const data = this.getData();
-            const allPlayers = [
-                ...(data.undervalued || []),
-                ...(data.topPerformers || []),
-                ...(data.risingStars || [])
-            ];
-
-            const player = allPlayers.find(p => p.id === playerId);
-            if (!player) return;
-
-            const index = state.watchlist.findIndex(p => p.id === playerId);
-
-            if (index > -1) {
-                state.watchlist.splice(index, 1);
-                UI.showNotification(`Removed ${player.name || 'player'} from watchlist`);
-            } else {
-                state.watchlist.push(player);
-                UI.showNotification(`Saved ${player.name || 'player'} to watchlist ★`);
-            }
-
-            this.saveState();
-            this.refreshSaveButtons();
-
-            if (state.currentView === 'watchlist') {
-                this.renderWatchlist();
-            }
-        },
-
-        refreshSaveButtons() {
-            document.querySelectorAll('.player-save-btn').forEach(btn => {
-                const playerId = parseInt(btn.dataset.playerId);
-                const isInWatchlist = state.watchlist.some(p => p.id === playerId);
-                btn.classList.toggle('active', isInWatchlist);
-                btn.textContent = isInWatchlist ? '★' : '☆';
-            });
-        },
-
-        // ============================================
-        // EMAIL CAPTURE - REMOVED
-        // ============================================
-        // Mailing list feature has been removed from the app.
-        // See git history if you need to restore this functionality.
-
-
-
-        sharePlayer(playerName) {
-            const text = `Check out ${playerName} on ScoutLens - might be undervalued 🔭`;
-            const url = window.location.href;
-
-            if (navigator.share) {
-                navigator.share({ title: 'ScoutLens', text, url }).catch(() => { });
-            } else {
-                // Fallback: copy to clipboard
-                navigator.clipboard.writeText(`${text}\n${url}`).then(() => {
-                    UI.showNotification('📋 Copied to clipboard!');
-                });
-            }
-        },
-
-        formatRumorDate(dateString) {
-            const date = new Date(dateString);
-            const now = new Date();
-            const diffMs = now - date;
-            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-            if (diffDays === 0) return 'Today';
-            if (diffDays === 1) return 'Yesterday';
-            if (diffDays < 7) return `${diffDays} days ago`;
-            if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
-            return date.toLocaleDateString();
-        },
-
-        openModal(modalId) {
-            document.getElementById(modalId)?.classList.add('active');
-        },
-
-        // ============================================
-        // PLAYER COMPARISON
-        // ============================================
-
-        toggleCompare(playerId) {
-            const player = this.findPlayer(playerId);
-            if (!player) return;
-
-            const index = state.compareList.findIndex(p => p.id === playerId);
-
-            if (index > -1) {
-                state.compareList.splice(index, 1);
-            } else if (state.compareList.length < 3) {
-                state.compareList.push(player);
-            } else {
-                UI.showNotification('⚠️ Max 3 players to compare');
-                return;
-            }
-
-            this.updateComparePanel();
-            this.refreshCompareCheckboxes();
-        },
-
-        findPlayer(playerId) {
-            const data = this.getData();
-            const allLists = [
-                ...(data.undervalued || []),
-                ...(data.topPerformers || []),
-                ...(data.risingStars || []),
-                ...(data.hiddenGems || []),
-                ...(data.bargains || []),
-                ...(data.expiringContracts || []),
-                ...state.watchlist
-            ];
-            return allLists.find(p => p.id === playerId);
-        },
-
-        updateComparePanel() {
-            let panel = document.getElementById('compare-panel');
-
-            if (!panel) {
-                panel = document.createElement('div');
-                panel.id = 'compare-panel';
-                panel.className = 'compare-panel hidden';
-                panel.innerHTML = `
-                    <span class="compare-count">0 selected</span>
-                    <button class="compare-btn" data-action="show-comparison" disabled>Compare</button>
-                    <button class="btn btn-ghost" data-action="clear-compare">Clear</button>
-                `;
-                document.body.appendChild(panel);
-            }
-
-            const count = state.compareList.length;
-            panel.querySelector('.compare-count').textContent = `${count} selected`;
-            panel.querySelector('.compare-btn').disabled = count < 2;
-            panel.classList.toggle('hidden', count === 0);
-        },
-
-        refreshCompareCheckboxes() {
-            document.querySelectorAll('.compare-checkbox').forEach(cb => {
-                const playerId = parseInt(cb.dataset.playerId);
-                cb.checked = state.compareList.some(p => p.id === playerId);
-            });
-
-            document.querySelectorAll('.player-card').forEach(card => {
-                const playerId = parseInt(card.dataset.playerId);
-                card.classList.toggle('selected-compare', state.compareList.some(p => p.id === playerId));
-            });
-        },
-
-        clearCompare() {
-            state.compareList = [];
-            this.updateComparePanel();
-            this.refreshCompareCheckboxes();
-        },
-
-        showComparison() {
-            if (state.compareList.length < 2) return;
-
-            const modal = document.createElement('div');
-            modal.className = 'compare-modal';
-            modal.id = 'compare-modal';
-
-            const stats = ['market_value_eur_m', 'fair_value_eur_m', 'goals', 'assists', 'xgi_per_90', 'age'];
-            const labels = ['Market Value', 'Fair Value', 'Goals', 'Assists', 'xGI/90', 'Age'];
-
-            // Find best value for each stat
-            const bestValues = {};
-            stats.forEach((stat, i) => {
-                const values = state.compareList.map(p => p[stat] || 0);
-                if (stat === 'age' || stat === 'market_value_eur_m') {
-                    bestValues[stat] = Math.min(...values); // Lower is better
-                } else {
-                    bestValues[stat] = Math.max(...values); // Higher is better
-                }
-            });
-
-            modal.innerHTML = `
-                <button class="compare-close-btn" data-action="close-comparison">✕</button>
-                <div class="compare-grid">
-                    ${state.compareList.map(player => `
-                        <div class="compare-card">
-                            <h3>${Security.escapeHtml(player.name || '')} ${player.is_hidden_gem ? '💎' : ''}</h3>
-                            <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1rem;">${Security.escapeHtml(player.team || '')} • ${Security.escapeHtml(player.league || '')}</p>
-                            ${stats.map((stat, i) => {
-                const value = player[stat] || 0;
-                const isBest = value === bestValues[stat];
-                let displayValue = value;
-                if (stat.includes('value') || stat.includes('clause')) {
-                    displayValue = '€' + value + 'M';
-                }
-                return `
-                                    <div class="compare-stat-row">
-                                        <span class="compare-stat-label">${labels[i]}</span>
-                                        <span class="compare-stat-value ${isBest ? 'best' : ''}">${displayValue}</span>
-                                    </div>
-                                `;
-            }).join('')}
-                            ${player.contract_expiry ? `
-                                <div class="compare-stat-row">
-                                    <span class="compare-stat-label">Contract Until</span>
-                                    <span class="compare-stat-value ${player.contract_status === 'expiring' ? 'best' : ''}">${player.contract_expiry}</span>
-                                </div>
-                            ` : ''}
-                            ${player.release_clause_eur_m ? `
-                                <div class="compare-stat-row">
-                                    <span class="compare-stat-label">Release Clause</span>
-                                    <span class="compare-stat-value">€${player.release_clause_eur_m}M</span>
-                                </div>
-                            ` : ''}
-                        </div>
-                    `).join('')}
-                </div>
-            `;
-
-            document.body.appendChild(modal);
-        },
-
-        closeComparison() {
-            document.getElementById('compare-modal')?.remove();
-        },
-
-        // ============================================
-        // SEARCH & FILTER
-        // ============================================
-
-        initSearch() {
-            const searchInput = document.getElementById('player-search');
-            if (searchInput) {
-                let searchTimeout;
-                searchInput.addEventListener('input', (e) => {
-                    // Debounce search to prevent excessive re-renders
-                    clearTimeout(searchTimeout);
-                    searchTimeout = setTimeout(() => {
-                        // Sanitize search input to prevent XSS
-                        state.searchQuery = Security.sanitizeSearch(e.target.value);
-                        this.renderView(state.currentView);
-                    }, 300); // 300ms debounce
-                });
-            }
-
-            // Filter range displays
-            const ageRange = document.getElementById('filter-age');
-            const valueRange = document.getElementById('filter-value');
-            const sortSelect = document.getElementById('sort-by');
-
-            if (ageRange) {
-                ageRange.addEventListener('input', (e) => {
-                    const ageValue = document.getElementById('age-value');
-                    if (ageValue) ageValue.textContent = e.target.value;
-                });
-            }
-
-            if (valueRange) {
-                valueRange.addEventListener('input', (e) => {
-                    const valueDisplay = document.getElementById('value-display');
-                    if (valueDisplay) valueDisplay.textContent = `€${e.target.value}M`;
-                });
-            }
-
-            // Sort dropdown - apply immediately on change
-            if (sortSelect) {
-                sortSelect.addEventListener('change', (e) => {
-                    state.filters.sortBy = e.target.value;
-                    this.renderView(state.currentView);
-                });
-            }
-        },
-
-        initMobileMenu() {
-            const hamburger = document.getElementById('nav-hamburger');
-            const menu = document.getElementById('nav-menu');
-            const overlay = document.getElementById('nav-menu-overlay');
-            const closeBtn = document.getElementById('nav-menu-close');
-            const menuLinks = document.querySelectorAll('.nav-menu-link');
-
-            // Show hamburger on mobile
-            if (window.innerWidth <= 768) {
-                if (hamburger) hamburger.style.display = 'block';
-                if (document.querySelector('.nav-links')) {
-                    document.querySelector('.nav-links').style.display = 'none';
-                }
-            }
-
-            // Toggle menu
-            const toggleMenu = () => {
-                if (menu) menu.classList.toggle('active');
-                if (overlay) overlay.classList.toggle('active');
-                document.body.style.overflow = menu?.classList.contains('active') ? 'hidden' : '';
-            };
-
-            const closeMenu = () => {
-                if (menu) menu.classList.remove('active');
-                if (overlay) overlay.classList.remove('active');
-                document.body.style.overflow = '';
-            };
-
-            if (hamburger) {
-                hamburger.addEventListener('click', toggleMenu);
-                hamburger.addEventListener('touchend', (e) => {
-                    e.preventDefault();
-                    toggleMenu();
-                }, { passive: false });
-            }
-
-            if (closeBtn) {
-                closeBtn.addEventListener('click', closeMenu);
-                closeBtn.addEventListener('touchend', (e) => {
-                    e.preventDefault();
-                    closeMenu();
-                }, { passive: false });
-            }
-
-            if (overlay) {
-                overlay.addEventListener('click', closeMenu);
-            }
-
-            // Handle menu link clicks
-            menuLinks.forEach(link => {
-                link.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    const view = link.dataset.view;
-                    if (view) {
-                        this.switchView(view);
-                        closeMenu();
-                    }
-                });
-            });
-
-            // Handle window resize
-            window.addEventListener('resize', () => {
-                if (window.innerWidth > 768) {
-                    if (hamburger) hamburger.style.display = 'none';
-                    if (document.querySelector('.nav-links')) {
-                        document.querySelector('.nav-links').style.display = 'flex';
-                    }
-                    closeMenu();
-                } else {
-                    if (hamburger) hamburger.style.display = 'block';
-                    if (document.querySelector('.nav-links')) {
-                        document.querySelector('.nav-links').style.display = 'none';
-                    }
-                }
-            });
-        },
-
-        initFilterButtons(signal) {
-            console.log('🔧 Initializing filter buttons...');
-
-            // Filter toggle button
-            const filterToggle = document.getElementById('filter-toggle');
-            if (filterToggle) {
-                console.log('✅ Filter toggle button found');
-                // Remove onclick attribute (we'll use event listener)
-                filterToggle.removeAttribute('onclick');
-
-                // Remove any existing listeners by cloning
-                const newToggle = filterToggle.cloneNode(true);
-                filterToggle.parentNode.replaceChild(newToggle, filterToggle);
-
-                // Add event listeners
-                newToggle.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    console.log('🔧 Filter toggle CLICKED');
-                    this.toggleFilters();
-                }, { signal });
-
-                newToggle.addEventListener('touchend', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    console.log('🔧 Filter toggle TOUCHED');
-                    this.toggleFilters();
-                }, { passive: false, signal });
-            } else {
-                console.error('❌ Filter toggle button NOT found!');
-            }
-
-            // Filter close button
-            const filterClose = document.querySelector('.filter-close-btn');
-            if (filterClose) {
-                console.log('✅ Filter close button found');
-                filterClose.removeAttribute('onclick');
-                const newClose = filterClose.cloneNode(true);
-                filterClose.parentNode.replaceChild(newClose, filterClose);
-
-                newClose.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    this.toggleFilters();
-                }, { signal });
-            }
-
-            // Verify filter panel
-            const filterPanel = document.getElementById('filter-panel');
-            if (filterPanel) {
-                console.log('✅ Filter panel found');
-            } else {
-                console.error('❌ Filter panel NOT found!');
-            }
-        },
-
-        toggleFilters() {
-            console.log('🔧 toggleFilters() called');
-            const panel = document.getElementById('filter-panel');
-            const btn = document.getElementById('filter-toggle');
-
-            if (!panel) {
-                console.error('❌ Filter panel not found in toggleFilters()');
-                return;
-            }
-
-            console.log('📋 Panel current classes:', panel.className);
-            const isMobile = window.innerWidth <= 768;
-            console.log('📱 Is mobile:', isMobile, 'Width:', window.innerWidth);
-
-            if (isMobile) {
-                // Use bottom sheet on mobile
-                panel.classList.toggle('filter-bottom-sheet');
-                panel.classList.toggle('active');
-                panel.classList.toggle('hidden');
-            } else {
-                // Use sidebar on desktop - just toggle hidden class
-                panel.classList.toggle('hidden');
-            }
-
-            if (btn) {
-                btn.classList.toggle('active');
-            }
-
-            const isHidden = panel.classList.contains('hidden');
-            console.log('✅ Filter panel toggled. Hidden:', isHidden, 'New classes:', panel.className);
-
-            // Force a reflow to ensure CSS transition works
-            void panel.offsetHeight;
-        },
-
-        applyFilters() {
-            const leagueEl = document.getElementById('filter-league');
-            const positionEl = document.getElementById('filter-position');
-            const ageEl = document.getElementById('filter-age');
-            const valueEl = document.getElementById('filter-value');
-            const sortEl = document.getElementById('sort-by');
-
-            state.filters = {
-                league: leagueEl?.value || '',
-                position: positionEl?.value || '',
-                maxAge: parseInt(ageEl?.value) || 40,
-                maxValue: parseInt(valueEl?.value) || 200,
-                sortBy: sortEl?.value || 'undervaluation'
-            };
-
-            console.log('Filters applied:', state.filters);
-
-            // Close filter panel
-            this.toggleFilters();
-
-            // Re-render current view with new filters
-            this.renderView(state.currentView);
-
-            UI.showNotification('✅ Filters applied');
-        },
-
-        resetFilters() {
-            state.filters = {
-                league: '',
-                position: '',
-                maxAge: 40,
-                maxValue: 200,
-                sortBy: 'undervaluation'
-            };
-            state.searchQuery = '';
-
-            // Reset UI
-            const leagueEl = document.getElementById('filter-league');
-            const positionEl = document.getElementById('filter-position');
-            const ageEl = document.getElementById('filter-age');
-            const valueEl = document.getElementById('filter-value');
-            const sortEl = document.getElementById('sort-by');
-            const searchEl = document.getElementById('player-search');
-
-            if (leagueEl) leagueEl.value = '';
-            if (positionEl) positionEl.value = '';
-            if (ageEl) ageEl.value = 40;
-            if (valueEl) valueEl.value = 200;
-            if (sortEl) sortEl.value = 'undervaluation';
-            if (searchEl) searchEl.value = '';
-
-            const ageValDisp = document.getElementById('age-value');
-            if (ageValDisp) ageValDisp.textContent = '40';
-
-            const valDisp = document.getElementById('value-display');
-            if (valDisp) valDisp.textContent = '€200M';
-
-            this.toggleFilters();
-            this.renderView(state.currentView);
-            UI.showNotification('🔄 Filters reset');
-        },
-
-        filterAndSortPlayers(players) {
-            let filtered = [...players];
-
-            // Search filter
-            if (state.searchQuery) {
-                filtered = filtered.filter(p =>
-                    p.name?.toLowerCase().includes(state.searchQuery) ||
-                    p.team?.toLowerCase().includes(state.searchQuery) ||
-                    p.league?.toLowerCase().includes(state.searchQuery) ||
-                    p.position?.toLowerCase().includes(state.searchQuery)
-                );
-            }
-
-            // League filter
-            if (state.filters.league) {
-                filtered = filtered.filter(p => p.league === state.filters.league);
-            }
-
-            // Position filter
-            if (state.filters.position) {
-                filtered = filtered.filter(p => p.position === state.filters.position);
-            }
-
-            // Age filter
-            filtered = filtered.filter(p => (p.age || 25) <= state.filters.maxAge);
-
-            // Value filter
-            filtered = filtered.filter(p => (p.market_value_eur_m || 0) <= state.filters.maxValue);
-
-            // Sort
-            const sortBy = state.filters.sortBy;
-            filtered.sort((a, b) => {
-                switch (sortBy) {
-                    case 'undervaluation':
-                        return (b.undervaluation_pct || 0) - (a.undervaluation_pct || 0);
-                    case 'market_value':
-                        return (b.market_value_eur_m || 0) - (a.market_value_eur_m || 0);
-                    case 'xgi':
-                        return (b.xgi_per_90 || 0) - (a.xgi_per_90 || 0);
-                    case 'goals':
-                        return (b.goals || 0) - (a.goals || 0);
-                    case 'age_asc':
-                        return (a.age || 99) - (b.age || 99);
-                    case 'age_desc':
-                        return (b.age || 0) - (a.age || 0);
-                    default:
-                        return 0;
-                }
-            });
-
-            return filtered;
-        },
-
-        // ============================================
-        // EXPORT TO CSV
-        // ============================================
-
-        exportToCSV() {
-            const data = this.getData();
-            let allPlayers = [
-                ...(data.undervalued || []),
-                ...(data.topPerformers || []),
-                ...(data.risingStars || []),
-                ...(data.hiddenGems || []),
-                ...state.watchlist
-            ];
-
-            // Remove duplicates
-            const seen = new Set();
-            allPlayers = allPlayers.filter(p => {
-                if (seen.has(p.id)) return false;
-                seen.add(p.id);
+                localStorage.setItem(key, JSON.stringify(value));
                 return true;
-            });
-
-            // Apply current filters
-            allPlayers = this.filterAndSortPlayers(allPlayers);
-
-            // Create CSV
-            const headers = ['Name', 'Team', 'League', 'Position', 'Age', 'Market Value (€M)', 'Fair Value (€M)', 'Undervaluation %', 'Goals', 'Assists', 'xGI/90', 'Contract Expiry'];
-            const rows = allPlayers.map(p => [
-                p.name,
-                p.team,
-                p.league,
-                p.position,
-                p.age,
-                p.market_value_eur_m,
-                p.fair_value_eur_m,
-                p.undervaluation_pct,
-                p.goals,
-                p.assists,
-                p.xgi_per_90,
-                p.contract_expiry || 'N/A'
-            ]);
-
-            const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
-
-            // Download
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `scoutlens-players-${new Date().toISOString().split('T')[0]}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-
-            UI.showNotification('📥 CSV downloaded!');
-        },
-
-        // ============================================
-        // PRICE ALERTS
-        // ============================================
-
-        setPriceAlert(playerId) {
-            const player = this.findPlayer(playerId);
-            if (!player || !player.id) {
-                UI.showNotification('⚠️ Invalid player selected', 'error');
-                return;
+            } catch (error) {
+                return false;
             }
-
-            const currentValue = player.market_value_eur_m || 0;
-            const defaultPrice = Math.max(0.1, Math.floor(currentValue * 0.8));
-            const targetPriceInput = prompt(`Set alert when ${player.name || 'player'}'s value drops below (€M):`, defaultPrice);
-
-            if (!targetPriceInput || targetPriceInput.trim() === '') {
-                return; // User cancelled
-            }
-
-            const targetPrice = parseFloat(targetPriceInput.trim());
-
-            // Validate input: must be a number, positive, and reasonable
-            if (isNaN(targetPrice) || targetPrice <= 0 || targetPrice > 1000) {
-                UI.showNotification('⚠️ Invalid price. Please enter a number between 0.1 and 1000 (€M)', 'error');
-                return;
-            }
-
-            state.priceAlerts.push({
-                playerId,
-                playerName: player.name || 'Unknown',
-                targetPrice: targetPrice,
-                currentValue,
-                createdAt: new Date().toISOString()
-            });
-
-            Security.storage.setItem('scoutlens_alerts', JSON.stringify(state.priceAlerts));
-            UI.showNotification(`🔔 Alert set: ${player.name || 'Player'} < €${targetPrice}M`);
-        },
-
-        loadPriceAlerts() {
-            const saved = Security.storage.getItem('scoutlens_alerts');
-            if (saved) {
-                try {
-                    state.priceAlerts = JSON.parse(saved);
-                } catch (e) {
-                    console.warn('Invalid price alerts data, resetting');
-                    Security.storage.removeItem('scoutlens_alerts');
-                    state.priceAlerts = [];
-                }
-            }
-        },
-
-        // ============================================
-        // EMAIL CAPTURE
-        // ============================================
-
-        // EMAIL CAPTURE - REMOVED
-        // Mailing list feature deprecated - this function returns empty
-        showEmailCapture() {
-            return '';
-        },
-
-        // ============================================
-        // PRO USER MANAGEMENT
-        // ============================================
-
-        async checkProAccess() {
-            // SECURITY: Always verify Pro access with server
-            // localStorage can be easily manipulated by users
-
-            // If already verified in this session, return cached result
-            if (state.proVerified) {
-                return state.isPro;
-            }
-
-            // Dev mode bypass for testing (URL param or localStorage flag)
-            if (FORCE_PRO_FOR_TESTING) {
-                state.isPro = true;
-                state.proVerified = true;
-                return true;
-            }
-
-            // Verify with server if we have a token
-            if (state.proToken) {
-                try {
-                    const response = await fetch('/api/verify-access', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ token: state.proToken })
-                    });
-
-                    if (response.ok) {
-                        const data = await response.json();
-                        state.isPro = data.isPro === true;
-                        state.proVerified = true;
-                        state.proEmail = data.email || null;
-
-                        // Update stored token if server provided a new one
-                        if (data.token && data.token !== state.proToken) {
-                            state.proToken = data.token;
-                            Security.storage.setItem('scoutlens_pro_token', data.token);
-                        }
-
-                        return state.isPro;
-                    }
-                } catch (e) {
-                    console.warn('Could not verify Pro access:', e.message);
-                }
-            }
-
-            // No token or verification failed
-            state.isPro = false;
-            state.proVerified = true;
-            return false;
-        },
-
-        activatePro(email) {
-            // SECURITY: In production, this should only be called after server verification
-            // For now, only allow in development mode
-            if (!IS_DEVELOPMENT) {
-                UI.showNotification('⚠️ Pro activation requires server verification. Please contact support.', 'error');
-                return;
-            }
-
-            state.isPro = true;
-            state.proEmail = email;
-            Security.storage.setItem('scoutlens_pro', JSON.stringify({
-                isPro: true,
-                email: email,
-                activatedAt: new Date().toISOString()
-            }));
-
-            UI.showNotification('🎉 Pro activated! (Development mode only)');
-            this.renderView(state.currentView);
-            this.updateProBadge();
-        },
-
-        showProActivation() {
-            const modal = document.createElement('div');
-            modal.className = 'modal active';
-            modal.id = 'pro-activate-modal';
-            modal.innerHTML = `
-                <div class="modal-backdrop"></div>
-                <div class="modal-content" style="max-width:400px;padding:2rem;text-align:center;">
-                    <button class="modal-close" style="position:absolute;top:10px;right:15px;background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;min-width:44px;min-height:44px;">×</button>
-                    <h2 style="margin-bottom:1rem;">🔓 Activate Pro</h2>
-                    <p style="color:var(--text-secondary);margin-bottom:1.5rem;">Enter the email you used to purchase Pro access:</p>
-                    <form data-action="verify-pro-email" style="display:flex;flex-direction:column;gap:1rem;">
-                        <input type="email" placeholder="your@email.com" required style="padding:0.8rem;border:1px solid var(--border-default);border-radius:8px;background:var(--bg-secondary);color:var(--text-primary);font-size:1rem;">
-                        <button type="submit" class="btn btn-primary" style="padding:0.8rem;">Activate Pro Access</button>
-                    </form>
-                    <p style="color:var(--text-muted);font-size:0.8rem;margin-top:1rem;">
-                        Don't have Pro? <a href="#" data-action="upgrade" style="color:var(--accent-primary);">Upgrade now →</a>
-                    </p>
-                </div>
-            `;
-            document.body.appendChild(modal);
-        },
-
-        verifyProEmail(e) {
-            e.preventDefault();
-            const email = e.target.querySelector('input').value.trim();
-
-            // Validate email format
-            if (!Security.isValidEmail(email)) {
-                UI.showNotification('⚠️ Please enter a valid email address', 'error');
-                return;
-            }
-
-            // IMPORTANT: In production, verify against your payment provider:
-            // 1. Send email to your server
-            // 2. Server checks Stripe/PayPal for payment with this email
-            // 3. Server returns verification token
-            // 4. Only then activate Pro
-
-            // SECURITY WARNING: This is client-side only verification and can be bypassed.
-            // REPLACE THIS with actual server verification in production!
-            // 
-            // Required implementation:
-            // 1. Send email to your server endpoint (e.g., /api/verify-pro)
-            // 2. Server checks Stripe/PayPal API for active subscription with this email
-            // 3. Server returns signed JWT token or session cookie
-            // 4. Client stores token (not just a boolean flag)
-            // 5. All Pro features verify token on server before serving content
-            //
-            // Current implementation is INSECURE and allows free access to Pro features.
-            console.error('⚠️ SECURITY: Pro verification is client-side only. Implement server-side verification immediately.');
-
-            // For now, we'll still activate but log the security issue
-            // In production, remove this and require server verification
-            this.activatePro(Security.escapeHtml(email));
-            e.target.closest('.modal').remove();
-        },
-
-        updateProBadge() {
-            const badge = document.getElementById('pro-badge');
-            if (this.checkProAccess() && badge) {
-                badge.style.display = 'flex';
-            }
-        },
-
-        renderProGate() {
-            if (this.checkProAccess()) return '';
-
-            return `
-                <div class="pro-gate" style="background:linear-gradient(135deg,rgba(251,191,36,0.1),rgba(0,212,170,0.1));border:2px solid var(--accent-gold);border-radius:12px;padding:2rem;text-align:center;margin:1rem 0;">
-                    <h3 style="color:var(--accent-gold);margin-bottom:0.5rem;">🔒 Pro Content</h3>
-                    <p style="color:var(--text-secondary);margin-bottom:1rem;">Unlock all players, export data, and get price alerts</p>
-                    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
-                        <button data-action="upgrade" class="btn btn-primary">Upgrade to Pro</button>
-                        <button data-action="show-pro-activation" class="btn btn-ghost">I already have Pro</button>
-                    </div>
-                </div>
-            `;
         }
     };
 
-    // Initialize on DOM ready or immediately if already loaded
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => {
-            App.initSearch();
-            App.loadPriceAlerts();
-            App.init();
-        });
-    } else {
-        App.initSearch();
-        App.loadPriceAlerts();
-        App.init();
+    const Utils = {
+        escape(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        },
+        number(value, fallback = 0) {
+            const parsed = Number(value);
+            return Number.isFinite(parsed) ? parsed : fallback;
+        },
+        clamp(value, min = 0, max = 100) {
+            return Math.min(max, Math.max(min, value));
+        },
+        initials(name) {
+            return String(name || '?')
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map(part => part[0] || '')
+                .join('')
+                .toUpperCase();
+        },
+        slug(value) {
+            return String(value || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '')
+                .slice(0, 70);
+        },
+        key(player) {
+            return `${player.sport}:${player.id}`;
+        },
+        formatDate(value) {
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return 'Unknown';
+            return new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric' }).format(date);
+        },
+        daysOld(value) {
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return null;
+            return Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
+        },
+        currency(value) {
+            const numeric = Utils.number(value);
+            if (!numeric) return '—';
+            return `€${numeric >= 10 ? numeric.toFixed(0) : numeric.toFixed(1)}m`;
+        },
+        scoreTone(score) {
+            if (score >= 90) return { color: '#15886f', soft: '#e8f8f4' };
+            if (score >= 82) return { color: '#5267ff', soft: '#edf0ff' };
+            if (score >= 72) return { color: '#a96b1b', soft: '#fff5df' };
+            return { color: '#758197', soft: '#f0f2f5' };
+        },
+        avatarTone(name) {
+            const palettes = [
+                ['#edf0ff', '#5267ff'],
+                ['#e8f8f4', '#15886f'],
+                ['#f2efff', '#7154cf'],
+                ['#fff0eb', '#d2674e'],
+                ['#f5f1e8', '#9b762d']
+            ];
+            const index = String(name || '').split('').reduce((sum, char) => sum + char.charCodeAt(0), 0) % palettes.length;
+            return palettes[index];
+        },
+        debounce(fn, wait = 180) {
+            let timeout;
+            return function (...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => fn.apply(this, args), wait);
+            };
+        }
+    };
+
+    function calculateFootballScores(player) {
+        const age = Utils.number(player.age, 25);
+        const xgi = Utils.number(player.xgi_per_90);
+        const games = Utils.number(player.games);
+        const undervaluation = Math.max(0, Utils.number(player.undervaluation_pct));
+        const output = Utils.number(player.goals) + Utils.number(player.assists);
+        const potential = Utils.clamp(98 - Math.max(0, age - 18) * 2.45 + Math.min(8, xgi * 8), 50, 98);
+        const readiness = Utils.clamp(54 + Math.min(26, games * 1.2) + Math.min(16, xgi * 18) + Math.min(8, output * .45), 48, 98);
+        const edge = Math.log2(1 + undervaluation) * 2.3;
+        const score = Utils.clamp(48 + xgi * 21 + edge + Math.min(6, output * .2) - Math.max(0, age - 29) * 1.2, 48, 97);
+        return {
+            score: Math.round(score),
+            potential: Math.round(potential),
+            readiness: Math.round(readiness)
+        };
     }
 
-    // Expose App to window for global access
-    window.App = App;
+    function statusForScore(score, readiness) {
+        if (score >= 94) return 'Franchise';
+        if (readiness >= 92 && score >= 80) return 'Ready now';
+        if (score >= 85) return 'Priority';
+        return 'Monitor';
+    }
+
+    function normalizeFootballData() {
+        if (typeof PLAYER_DATA === 'undefined') return [];
+        const categoryNames = {
+            undervalued: 'Value signal',
+            expiringContracts: 'Contract opportunity',
+            bargains: 'Bargain',
+            topPerformers: 'Top performer',
+            risingStars: 'Rising talent',
+            hiddenGems: 'Hidden gem'
+        };
+        const map = new Map();
+
+        Object.entries(categoryNames).forEach(([category, label]) => {
+            const records = Array.isArray(PLAYER_DATA[category]) ? PLAYER_DATA[category] : [];
+            records.forEach((raw, index) => {
+                if (!raw || !raw.name) return;
+                const id = raw.id ?? `${Utils.slug(raw.name)}-${Utils.slug(raw.team)}-${index}`;
+                const existing = map.get(String(id));
+                if (existing) {
+                    if (!existing.tags.includes(label)) existing.tags.push(label);
+                    return;
+                }
+                const scores = calculateFootballScores(raw);
+                const position = raw.position || '—';
+                map.set(String(id), {
+                    ...raw,
+                    id: String(id),
+                    sport: 'football',
+                    name: String(raw.name),
+                    team: String(raw.team || 'Unattached'),
+                    league: String(raw.league || 'Unknown competition'),
+                    age: Utils.number(raw.age),
+                    nationality: String(raw.nationality || raw.country || 'Unknown'),
+                    position,
+                    positionLabel: ({ F: 'Forward', M: 'Midfielder', D: 'Defender', GK: 'Goalkeeper' })[position] || position,
+                    score: scores.score,
+                    potential: scores.potential,
+                    readiness: scores.readiness,
+                    status: statusForScore(scores.score, scores.readiness),
+                    archetype: raw.is_hidden_gem ? 'Emerging market profile' : label,
+                    confidence: raw.valuation_confidence || (raw.tm_verified ? 'verified' : 'estimated'),
+                    source: raw.valuation_source || PLAYER_DATA.dataSource || 'Football snapshot',
+                    updatedAt: PLAYER_DATA.lastUpdated,
+                    season: PLAYER_DATA.season,
+                    tags: [label],
+                    isCustom: false
+                });
+            });
+        });
+        return [...map.values()];
+    }
+
+    function normalizeBasketballData() {
+        if (typeof BASKETBALL_DATA === 'undefined' || !Array.isArray(BASKETBALL_DATA.players)) return [];
+        return BASKETBALL_DATA.players.map(raw => ({
+            ...raw,
+            id: String(raw.id),
+            sport: 'basketball',
+            name: String(raw.name),
+            team: String(raw.team || 'Unattached'),
+            league: String(raw.league || 'Unknown competition'),
+            age: Utils.number(raw.age),
+            nationality: String(raw.nationality || 'Unknown'),
+            position: String(raw.position || '—'),
+            positionLabel: String(raw.position || '—'),
+            score: Math.round(Utils.clamp(Utils.number(raw.impact, 70))),
+            potential: Math.round(Utils.clamp(Utils.number(raw.potential, 70))),
+            readiness: Math.round(Utils.clamp(Utils.number(raw.readiness, 70))),
+            status: raw.status || statusForScore(raw.impact, raw.readiness),
+            source: BASKETBALL_DATA.dataSource,
+            updatedAt: BASKETBALL_DATA.lastUpdated,
+            season: BASKETBALL_DATA.season,
+            tags: [raw.archetype || 'Basketball profile'],
+            isCustom: false
+        }));
+    }
+
+    function normalizeImportedPlayer(raw, index) {
+        const sportValue = String(raw.sport || 'football').trim().toLowerCase();
+        const sport = ['basketball', 'basket', 'hoops'].includes(sportValue) ? 'basketball' : 'football';
+        const name = String(raw.name || '').trim();
+        const team = String(raw.team || '').trim();
+        const league = String(raw.league || raw.competition || '').trim();
+        const age = Utils.number(raw.age);
+        const baseId = raw.id || `${Utils.slug(name)}-${Utils.slug(team)}-${index}`;
+        const common = {
+            ...raw,
+            id: `custom-${baseId}`,
+            sport,
+            name,
+            team,
+            league,
+            age,
+            nationality: String(raw.nationality || raw.country || 'Unknown'),
+            position: String(raw.position || '—'),
+            positionLabel: String(raw.position || '—'),
+            source: 'Local CSV import',
+            updatedAt: new Date().toISOString(),
+            season: raw.season || 'Custom',
+            confidence: 'local',
+            tags: ['Imported'],
+            isCustom: true
+        };
+
+        if (sport === 'basketball') {
+            common.points = Utils.number(raw.points ?? raw.ppg);
+            common.rebounds = Utils.number(raw.rebounds ?? raw.rpg);
+            common.assists = Utils.number(raw.assists ?? raw.apg);
+            common.steals = Utils.number(raw.steals ?? raw.spg);
+            common.blocks = Utils.number(raw.blocks ?? raw.bpg);
+            common.ts_pct = Utils.number(raw.ts_pct ?? raw.true_shooting);
+            common.fg_pct = Utils.number(raw.fg_pct);
+            common.three_pct = Utils.number(raw.three_pct ?? raw.three_point_pct);
+            common.usage_pct = Utils.number(raw.usage_pct);
+            common.potential = Math.round(Utils.clamp(Utils.number(raw.potential, 70)));
+            common.readiness = Math.round(Utils.clamp(Utils.number(raw.readiness, 70)));
+            common.score = Math.round(Utils.clamp(Utils.number(raw.score ?? raw.impact, (common.potential + common.readiness) / 2)));
+            common.archetype = raw.archetype || 'Imported basketball profile';
+        } else {
+            common.goals = Utils.number(raw.goals);
+            common.assists = Utils.number(raw.assists);
+            common.xgi_per_90 = Utils.number(raw.xgi_per_90 ?? raw.xgi90);
+            common.market_value_eur_m = Utils.number(raw.market_value_eur_m ?? raw.market_value);
+            common.fair_value_eur_m = Utils.number(raw.fair_value_eur_m ?? raw.fair_value);
+            common.undervaluation_pct = Utils.number(raw.undervaluation_pct);
+            const scores = calculateFootballScores(common);
+            common.potential = Math.round(Utils.clamp(Utils.number(raw.potential, scores.potential)));
+            common.readiness = Math.round(Utils.clamp(Utils.number(raw.readiness, scores.readiness)));
+            common.score = Math.round(Utils.clamp(Utils.number(raw.score, scores.score)));
+            common.archetype = raw.archetype || 'Imported football profile';
+        }
+        common.status = raw.status || statusForScore(common.score, common.readiness);
+        return common;
+    }
+
+    const basePlayers = {
+        football: normalizeFootballData(),
+        basketball: normalizeBasketballData()
+    };
+
+    const importedRaw = Storage.get(CONFIG.importsKey, []);
+    const importedPlayers = Array.isArray(importedRaw)
+        ? importedRaw.filter(item => item && item.name && item.team && item.league).map(normalizeImportedPlayer)
+        : [];
+
+    const saved = Storage.get(CONFIG.storageKey, {});
+    const state = {
+        sport: saved.sport === 'basketball' ? 'basketball' : 'football',
+        view: VIEW_LABELS[saved.view] ? saved.view : 'dashboard',
+        search: '',
+        league: '',
+        position: '',
+        age: '',
+        sort: 'score',
+        page: 1,
+        density: saved.density === 'compact' ? 'compact' : 'comfortable',
+        shortlist: Array.isArray(saved.shortlist) ? saved.shortlist : [],
+        compare: Array.isArray(saved.compare) ? saved.compare : [],
+        notes: saved.notes && typeof saved.notes === 'object' ? saved.notes : {},
+        importedPlayers
+    };
+
+    const DOM = {};
+
+    function cacheDOM() {
+        [
+            'sidebar', 'sidebar-backdrop', 'mobile-menu', 'breadcrumb-label', 'global-search', 'table-search',
+            'league-filter', 'position-filter', 'age-filter', 'sort-filter', 'filter-reset', 'result-count',
+            'filter-summary', 'player-table-body', 'table-head', 'table-empty', 'table-range', 'pagination',
+            'player-nav-count', 'shortlist-nav-count', 'compare-nav-count', 'top-shortlist-count', 'kpi-players',
+            'kpi-leagues', 'kpi-priority', 'kpi-shortlist', 'kpi-players-detail', 'kpi-leagues-detail',
+            'priority-list', 'coverage-donut', 'coverage-legend', 'donut-total', 'coverage-confidence',
+            'signal-grid', 'season-label', 'dashboard-subtitle', 'database-subtitle', 'data-notice',
+            'notice-title', 'notice-copy', 'shortlist-board', 'board-summary', 'compare-workspace',
+            'compare-subtitle', 'clear-compare', 'data-health-grid', 'source-registry', 'player-drawer',
+            'drawer-backdrop', 'drawer-close', 'drawer-content', 'toast-region', 'csv-file', 'csv-dropzone',
+            'dashboard-import', 'players-import', 'data-import', 'players-export', 'shortlist-export',
+            'download-template', 'data-health-button', 'empty-reset'
+        ].forEach(id => {
+            DOM[id] = document.getElementById(id);
+        });
+        DOM.topbar = document.querySelector('.topbar');
+    }
+
+    function persist() {
+        Storage.set(CONFIG.storageKey, {
+            sport: state.sport,
+            view: state.view,
+            density: state.density,
+            shortlist: state.shortlist,
+            compare: state.compare,
+            notes: state.notes
+        });
+    }
+
+    function allPlayers(sport = state.sport) {
+        return [
+            ...(basePlayers[sport] || []),
+            ...state.importedPlayers.filter(player => player.sport === sport)
+        ];
+    }
+
+    function findPlayer(key) {
+        if (!key) return null;
+        return [...allPlayers('football'), ...allPlayers('basketball')]
+            .find(player => Utils.key(player) === key) || null;
+    }
+
+    function currentShortlist() {
+        return state.shortlist.map(findPlayer).filter(player => player && player.sport === state.sport);
+    }
+
+    function currentCompare() {
+        return state.compare.map(findPlayer).filter(player => player && player.sport === state.sport).slice(0, CONFIG.maxCompare);
+    }
+
+    function avatarHTML(player, extraClass = '') {
+        const [bg, ink] = Utils.avatarTone(player.name);
+        return `<span class="player-avatar ${extraClass}" style="--avatar-bg:${bg};--avatar-ink:${ink}">${Utils.escape(Utils.initials(player.name))}</span>`;
+    }
+
+    function scoreStyle(score) {
+        const tone = Utils.scoreTone(score);
+        return `--score-color:${tone.color};--score-soft:${tone.soft}`;
+    }
+
+    function statusClass(status) {
+        return Utils.slug(status || 'monitor');
+    }
+
+    function isShortlisted(player) {
+        return state.shortlist.includes(Utils.key(player));
+    }
+
+    function isComparing(player) {
+        return state.compare.includes(Utils.key(player));
+    }
+
+    function filterPlayers() {
+        const query = state.search.trim().toLowerCase();
+        const players = allPlayers().filter(player => {
+            const haystack = `${player.name} ${player.team} ${player.league} ${player.nationality} ${player.position}`.toLowerCase();
+            if (query && !haystack.includes(query)) return false;
+            if (state.league && player.league !== state.league) return false;
+            if (state.position && player.position !== state.position) return false;
+            if (state.age === 'u21' && player.age > 20) return false;
+            if (state.age === 'u23' && player.age > 22) return false;
+            if (state.age === 'prime' && (player.age < 24 || player.age > 28)) return false;
+            if (state.age === 'veteran' && player.age < 29) return false;
+            return true;
+        });
+
+        const sorted = [...players];
+        if (state.sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
+        else if (state.sort === 'age') sorted.sort((a, b) => a.age - b.age || b.score - a.score);
+        else sorted.sort((a, b) => Utils.number(b[state.sort]) - Utils.number(a[state.sort]) || a.name.localeCompare(b.name));
+        return sorted;
+    }
+
+    function renderNavigation() {
+        document.querySelectorAll('[data-view-panel]').forEach(panel => {
+            panel.classList.toggle('active', panel.dataset.viewPanel === state.view);
+        });
+        document.querySelectorAll('.side-nav-item[data-view]').forEach(button => {
+            button.classList.toggle('active', button.dataset.view === state.view);
+        });
+        document.querySelectorAll('.sport-option').forEach(button => {
+            button.classList.toggle('active', button.dataset.sport === state.sport);
+        });
+        DOM['breadcrumb-label'].textContent = VIEW_LABELS[state.view];
+        document.title = `${VIEW_LABELS[state.view]} — Scorvia`;
+    }
+
+    function updateCounts() {
+        const count = allPlayers().length;
+        const shortlistCount = currentShortlist().length;
+        const compareCount = currentCompare().length;
+        DOM['player-nav-count'].textContent = String(count);
+        DOM['shortlist-nav-count'].textContent = String(shortlistCount);
+        DOM['compare-nav-count'].textContent = String(compareCount);
+        DOM['top-shortlist-count'].textContent = String(shortlistCount);
+    }
+
+    function switchView(view) {
+        if (!VIEW_LABELS[view]) return;
+        state.view = view;
+        renderNavigation();
+        renderCurrentView();
+        persist();
+        closeSidebar();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchSport(sport) {
+        if (!['football', 'basketball'].includes(sport) || sport === state.sport) return;
+        state.sport = sport;
+        state.search = '';
+        state.league = '';
+        state.position = '';
+        state.age = '';
+        state.page = 1;
+        DOM['global-search'].value = '';
+        DOM['table-search'].value = '';
+        populateFilters();
+        renderAll();
+        persist();
+        showToast(`${sport === 'football' ? 'Football' : 'Basketball'} workspace active`, `${allPlayers().length} profiles ready for review`);
+    }
+
+    function renderAll() {
+        renderNavigation();
+        updateCounts();
+        renderDashboard();
+        renderCurrentView();
+    }
+
+    function renderCurrentView() {
+        if (state.view === 'players') renderPlayerDatabase();
+        if (state.view === 'shortlist') renderShortlist();
+        if (state.view === 'compare') renderCompare();
+        if (state.view === 'data') renderDataHub();
+    }
+
+    function renderDashboard() {
+        const players = allPlayers();
+        const leagues = [...new Set(players.map(player => player.league))];
+        const priority = players.filter(player => player.score >= 85);
+        const sourceMeta = state.sport === 'football' ? PLAYER_DATA : BASKETBALL_DATA;
+        const daysOld = Utils.daysOld(sourceMeta.lastUpdated);
+
+        DOM['season-label'].textContent = `${String(sourceMeta.season || 'Current').replace('-', '–')} snapshot`;
+        DOM['dashboard-subtitle'].textContent = state.sport === 'football'
+            ? 'See the football market clearly. Build evidence-led shortlists without the spreadsheet sprawl.'
+            : 'Scout across the NBA, EuroLeague, NCAA D1 and Canadian pathways from one consistent evaluation workspace.';
+        DOM['database-subtitle'].textContent = state.sport === 'football'
+            ? 'Filter football profiles by league, position, age and recruitment score.'
+            : 'Evaluate professional, college and development basketball profiles with sport-specific metrics.';
+        DOM['kpi-players'].textContent = String(players.length);
+        DOM['kpi-leagues'].textContent = String(leagues.length);
+        DOM['kpi-priority'].textContent = String(priority.length);
+        DOM['kpi-shortlist'].textContent = String(currentShortlist().length);
+        DOM['kpi-players-detail'].textContent = `${basePlayers[state.sport].length} bundled · ${players.length - basePlayers[state.sport].length} imported`;
+        DOM['kpi-leagues-detail'].textContent = state.sport === 'football' ? 'European & international markets' : 'US, Canada & European pathways';
+
+        if (state.sport === 'basketball') {
+            DOM['notice-title'].textContent = 'Demo basketball data — workflow ready, live provider not connected';
+            DOM['notice-copy'].textContent = 'League integration and evaluation tools are active. Import licensed or public CSV data before using the numbers professionally.';
+        } else {
+            DOM['notice-title'].textContent = daysOld === null ? 'Snapshot freshness unknown' : `Football snapshot is ${daysOld.toLocaleString()} days old`;
+            DOM['notice-copy'].textContent = `Last updated ${Utils.formatDate(sourceMeta.lastUpdated)} from ${sourceMeta.dataSource}. Verify values, contracts and availability before decisions.`;
+        }
+
+        renderPriority(players);
+        renderCoverage(players);
+        renderSignals(players);
+    }
+
+    function renderPriority(players) {
+        const top = [...players].sort((a, b) => b.score - a.score || b.potential - a.potential).slice(0, 5);
+        DOM['priority-list'].innerHTML = top.map((player, index) => {
+            const key = Utils.key(player);
+            const primaryMetric = state.sport === 'football'
+                ? `<strong>${Utils.currency(player.market_value_eur_m)}</strong><span>Market value</span>`
+                : `<strong>${Utils.number(player.points).toFixed(1)}</strong><span>Points / game</span>`;
+            const secondaryMetric = state.sport === 'football'
+                ? `<strong>${Utils.number(player.xgi_per_90).toFixed(2)}</strong><span>xGI / 90</span>`
+                : `<strong>${Utils.number(player.ts_pct).toFixed(1)}%</strong><span>True shooting</span>`;
+            return `
+                <div class="priority-row">
+                    <span class="priority-rank">${String(index + 1).padStart(2, '0')}</span>
+                    <button class="player-cell row-player-button" type="button" data-player-key="${Utils.escape(key)}">
+                        ${avatarHTML(player)}
+                        <span class="player-cell-copy"><strong>${Utils.escape(player.name)}</strong><span>${Utils.escape(player.team)} · ${Utils.escape(player.position)}</span></span>
+                    </button>
+                    <span class="metric-cell">${primaryMetric}</span>
+                    <span class="metric-cell">${secondaryMetric}</span>
+                    <span class="score-cell" style="${scoreStyle(player.score)}"><strong>${player.score}</strong><span class="score-bar"><i style="width:${player.score}%"></i></span></span>
+                    <button class="row-action" type="button" data-action="toggle-shortlist" data-player-key="${Utils.escape(key)}" aria-label="${isShortlisted(player) ? 'Remove from' : 'Add to'} shortlist">
+                        <svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" ${isShortlisted(player) ? 'fill="currentColor"' : ''}/></svg>
+                    </button>
+                </div>`;
+        }).join('');
+    }
+
+    function renderCoverage(players) {
+        const counts = players.reduce((map, player) => map.set(player.league, (map.get(player.league) || 0) + 1), new Map());
+        const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+        const shown = sorted.slice(0, 4);
+        const other = sorted.slice(4).reduce((sum, item) => sum + item[1], 0);
+        if (other) shown.push(['Other competitions', other]);
+        const total = players.length || 1;
+        let cursor = 0;
+        const stops = shown.map(([name, count], index) => {
+            const start = cursor;
+            cursor += count / total * 100;
+            return `${COLORS[index % COLORS.length]} ${start.toFixed(2)}% ${cursor.toFixed(2)}%`;
+        });
+        DOM['coverage-donut'].style.background = `conic-gradient(${stops.join(',')})`;
+        DOM['donut-total'].textContent = String(players.length);
+        DOM['coverage-legend'].innerHTML = shown.map(([name, count], index) => `
+            <div class="legend-row" style="--legend-color:${COLORS[index % COLORS.length]}">
+                <i></i><span>${Utils.escape(name)}</span><strong>${count}</strong>
+            </div>`).join('');
+        DOM['coverage-confidence'].textContent = state.sport === 'football' ? 'Dated snapshot' : 'Demo dataset';
+    }
+
+    function renderSignals(players) {
+        const highestPotential = [...players].sort((a, b) => b.potential - a.potential)[0];
+        const mostReady = [...players].sort((a, b) => b.readiness - a.readiness)[0];
+        const efficiency = state.sport === 'football'
+            ? [...players].sort((a, b) => Utils.number(b.xgi_per_90) - Utils.number(a.xgi_per_90))[0]
+            : [...players].sort((a, b) => Utils.number(b.ts_pct) - Utils.number(a.ts_pct))[0];
+        const cards = [
+            { player: highestPotential, label: 'Future ceiling', metric: highestPotential?.potential, suffix: 'potential', color: '#5267ff', soft: '#edf0ff', icon: '↗' },
+            { player: mostReady, label: 'Ready now', metric: mostReady?.readiness, suffix: 'readiness', color: '#1ca889', soft: '#e8f8f4', icon: '✓' },
+            { player: efficiency, label: state.sport === 'football' ? 'Output signal' : 'Efficiency signal', metric: efficiency ? (state.sport === 'football' ? Utils.number(efficiency.xgi_per_90).toFixed(2) : `${Utils.number(efficiency.ts_pct).toFixed(1)}%`) : '—', suffix: state.sport === 'football' ? 'xGI / 90' : 'true shooting', color: '#8768ed', soft: '#f2efff', icon: '◎' }
+        ];
+        DOM['signal-grid'].innerHTML = cards.map(card => card.player ? `
+            <button class="signal-card" type="button" data-player-key="${Utils.escape(Utils.key(card.player))}" style="--signal-color:${card.color};--signal-soft:${card.soft}">
+                <span class="signal-icon">${card.icon}</span>
+                <span class="signal-copy"><span>${Utils.escape(card.label)}</span><strong>${Utils.escape(card.player.name)}</strong><p>${Utils.escape(card.player.team)} · ${Utils.escape(card.player.league)}</p></span>
+                <span class="signal-score"><strong>${Utils.escape(card.metric)}</strong><span>${Utils.escape(card.suffix)}</span></span>
+            </button>` : '').join('');
+    }
+
+    function populateFilters() {
+        const players = allPlayers();
+        const leagues = [...new Set(players.map(player => player.league))].sort((a, b) => a.localeCompare(b));
+        const positions = [...new Set(players.map(player => player.position))].sort((a, b) => a.localeCompare(b));
+        DOM['league-filter'].innerHTML = '<option value="">All competitions</option>' + leagues.map(value => `<option value="${Utils.escape(value)}">${Utils.escape(value)}</option>`).join('');
+        DOM['position-filter'].innerHTML = '<option value="">All positions</option>' + positions.map(value => `<option value="${Utils.escape(value)}">${Utils.escape(value)}</option>`).join('');
+        DOM['league-filter'].value = state.league;
+        DOM['position-filter'].value = state.position;
+        DOM['age-filter'].value = state.age;
+        DOM['sort-filter'].value = state.sort;
+    }
+
+    function tableHeadHTML() {
+        const sportColumns = state.sport === 'football'
+            ? ['Output', 'xGI / 90']
+            : ['Production', 'Efficiency'];
+        return `
+            <span>Player</span><span>Competition</span><span>Age</span><span>Position</span>
+            <span>${sportColumns[0]}</span><span>${sportColumns[1]}</span><span>Score</span><span></span>`;
+    }
+
+    function renderPlayerDatabase() {
+        const filtered = filterPlayers();
+        const pageCount = Math.max(1, Math.ceil(filtered.length / CONFIG.pageSize));
+        state.page = Math.min(state.page, pageCount);
+        const start = (state.page - 1) * CONFIG.pageSize;
+        const page = filtered.slice(start, start + CONFIG.pageSize);
+        DOM['table-head'].innerHTML = tableHeadHTML();
+        DOM['result-count'].textContent = `${filtered.length} player${filtered.length === 1 ? '' : 's'}`;
+        DOM['filter-summary'].textContent = `${state.league || 'All competitions'} · ${state.position || 'All positions'}`;
+        DOM['table-empty'].classList.toggle('hidden', filtered.length !== 0);
+        DOM['player-table-body'].classList.toggle('hidden', filtered.length === 0);
+
+        DOM['player-table-body'].innerHTML = page.map(player => {
+            const key = Utils.key(player);
+            const output = state.sport === 'football'
+                ? `<strong>${Utils.number(player.goals)}G · ${Utils.number(player.assists)}A</strong><small>${Utils.number(player.games)} apps</small>`
+                : `<strong>${Utils.number(player.points).toFixed(1)} PTS</strong><small>${Utils.number(player.rebounds).toFixed(1)} REB · ${Utils.number(player.assists).toFixed(1)} AST</small>`;
+            const efficiency = state.sport === 'football'
+                ? `<strong>${Utils.number(player.xgi_per_90).toFixed(2)}</strong><small>${Utils.number(player.undervaluation_pct) >= 0 ? '+' : ''}${Utils.number(player.undervaluation_pct).toFixed(0)}% value edge</small>`
+                : `<strong>${Utils.number(player.ts_pct).toFixed(1)}% TS</strong><small>${Utils.number(player.three_pct).toFixed(1)}% 3PT</small>`;
+            return `
+                <div class="table-row ${state.density === 'compact' ? 'compact' : ''}" role="row">
+                    <div class="table-player">
+                        <button class="star-button ${isShortlisted(player) ? 'active' : ''}" type="button" data-action="toggle-shortlist" data-player-key="${Utils.escape(key)}" aria-label="${isShortlisted(player) ? 'Remove from' : 'Add to'} shortlist">
+                            <svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg>
+                        </button>
+                        ${avatarHTML(player)}
+                        <button class="player-name-block row-player-button" type="button" data-player-key="${Utils.escape(key)}"><strong>${Utils.escape(player.name)}</strong><span>${Utils.escape(player.team)} · ${Utils.escape(player.nationality)}</span></button>
+                    </div>
+                    <span class="league-pill" title="${Utils.escape(player.league)}">${Utils.escape(player.league)}</span>
+                    <span class="table-metric"><strong>${player.age || '—'}</strong><small>years</small></span>
+                    <span class="table-metric"><strong>${Utils.escape(player.position)}</strong><small>${Utils.escape(player.archetype || '')}</small></span>
+                    <span class="table-metric">${output}</span>
+                    <span class="table-metric">${efficiency}</span>
+                    <span class="score-badge" style="${scoreStyle(player.score)}">${player.score}</span>
+                    <span class="table-actions">
+                        <button class="compare-button ${isComparing(player) ? 'active' : ''}" type="button" data-action="toggle-compare" data-player-key="${Utils.escape(key)}" aria-label="${isComparing(player) ? 'Remove from' : 'Add to'} comparison">
+                            <svg viewBox="0 0 24 24"><path d="M7 4v16M17 8v12M3 11v9M21 6v14"/></svg>
+                        </button>
+                        <button class="row-action" type="button" data-player-key="${Utils.escape(key)}" aria-label="Open ${Utils.escape(player.name)} profile">
+                            <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+                        </button>
+                    </span>
+                </div>`;
+        }).join('');
+
+        DOM['table-range'].textContent = filtered.length
+            ? `Showing ${start + 1}–${Math.min(start + CONFIG.pageSize, filtered.length)} of ${filtered.length}`
+            : 'Showing 0 players';
+        renderPagination(pageCount);
+    }
+
+    function renderPagination(pageCount) {
+        if (pageCount <= 1) {
+            DOM.pagination.innerHTML = '';
+            return;
+        }
+        const pages = [];
+        for (let page = 1; page <= pageCount; page += 1) {
+            if (page === 1 || page === pageCount || Math.abs(page - state.page) <= 1) pages.push(page);
+        }
+        const unique = [...new Set(pages)];
+        let previous = 0;
+        const buttons = [];
+        unique.forEach(page => {
+            if (previous && page - previous > 1) buttons.push('<span>…</span>');
+            buttons.push(`<button type="button" data-page="${page}" class="${page === state.page ? 'active' : ''}">${page}</button>`);
+            previous = page;
+        });
+        DOM.pagination.innerHTML = `<button type="button" data-page="${state.page - 1}" ${state.page === 1 ? 'disabled' : ''}>←</button>${buttons.join('')}<button type="button" data-page="${state.page + 1}" ${state.page === pageCount ? 'disabled' : ''}>→</button>`;
+    }
+
+    function renderShortlist() {
+        const players = currentShortlist();
+        const averageScore = players.length ? Math.round(players.reduce((sum, player) => sum + player.score, 0) / players.length) : 0;
+        const averageAge = players.length ? (players.reduce((sum, player) => sum + player.age, 0) / players.length).toFixed(1) : '—';
+        const leagues = new Set(players.map(player => player.league)).size;
+        DOM['board-summary'].innerHTML = [
+            ['Profiles', players.length], ['Average score', averageScore || '—'], ['Average age', averageAge], ['Competitions', leagues]
+        ].map(([label, value]) => `<div class="board-stat"><span>${label}</span><strong>${value}</strong></div>`).join('');
+
+        if (!players.length) {
+            DOM['shortlist-board'].innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">☆</div>
+                    <h3>Your recruitment board is empty</h3>
+                    <p>Shortlist a player from the database to retain notes and decision context.</p>
+                    <button type="button" class="button primary" data-view="players">Explore players</button>
+                </div>`;
+            return;
+        }
+
+        DOM['shortlist-board'].innerHTML = players.map(player => {
+            const key = Utils.key(player);
+            const metrics = state.sport === 'football'
+                ? [['Age', player.age], ['xGI / 90', Utils.number(player.xgi_per_90).toFixed(2)], ['Value', Utils.currency(player.market_value_eur_m)]]
+                : [['Age', player.age], ['PTS', Utils.number(player.points).toFixed(1)], ['TS%', `${Utils.number(player.ts_pct).toFixed(1)}%`]];
+            return `
+                <article class="shortlist-card">
+                    <div class="shortlist-card-top">
+                        <button class="shortlist-player" type="button" data-player-key="${Utils.escape(key)}">
+                            ${avatarHTML(player)}
+                            <span><strong>${Utils.escape(player.name)}</strong><span>${Utils.escape(player.team)} · ${Utils.escape(player.league)}</span></span>
+                        </button>
+                        <span class="shortlist-score"><strong>${player.score}</strong><span>score</span></span>
+                    </div>
+                    <div class="shortlist-metrics">
+                        ${metrics.map(([label, value]) => `<div><span>${Utils.escape(label)}</span><strong>${Utils.escape(value)}</strong></div>`).join('')}
+                    </div>
+                    <div class="shortlist-note">
+                        <label for="note-${Utils.escape(Utils.slug(key))}">Scout note</label>
+                        <textarea id="note-${Utils.escape(Utils.slug(key))}" data-note-key="${Utils.escape(key)}" maxlength="500" placeholder="Add film, role, medical or recruitment context…">${Utils.escape(state.notes[key] || '')}</textarea>
+                    </div>
+                    <div class="shortlist-actions">
+                        <button type="button" data-action="toggle-compare" data-player-key="${Utils.escape(key)}">${isComparing(player) ? 'Remove comparison' : 'Add to comparison'}</button>
+                        <button class="remove-shortlist" type="button" data-action="toggle-shortlist" data-player-key="${Utils.escape(key)}">Remove</button>
+                    </div>
+                </article>`;
+        }).join('');
+    }
+
+    function comparisonMetrics() {
+        if (state.sport === 'football') {
+            return [
+                { label: 'Recruitment score', key: 'score', format: value => value },
+                { label: 'Potential', key: 'potential', format: value => value, progress: true },
+                { label: 'Readiness', key: 'readiness', format: value => value, progress: true },
+                { label: 'Age', key: 'age', format: value => value },
+                { label: 'Competition', key: 'league', text: true },
+                { label: 'Position', key: 'position', text: true },
+                { label: 'Goals', key: 'goals', format: value => Utils.number(value) },
+                { label: 'Assists', key: 'assists', format: value => Utils.number(value) },
+                { label: 'xGI / 90', key: 'xgi_per_90', format: value => Utils.number(value).toFixed(2) },
+                { label: 'Market value', key: 'market_value_eur_m', format: Utils.currency },
+                { label: 'Value edge', key: 'undervaluation_pct', format: value => `${Utils.number(value) >= 0 ? '+' : ''}${Utils.number(value).toFixed(0)}%` }
+            ];
+        }
+        return [
+            { label: 'Recruitment score', key: 'score', format: value => value },
+            { label: 'Potential', key: 'potential', format: value => value, progress: true },
+            { label: 'Readiness', key: 'readiness', format: value => value, progress: true },
+            { label: 'Age', key: 'age', format: value => value },
+            { label: 'Competition', key: 'league', text: true },
+            { label: 'Position', key: 'position', text: true },
+            { label: 'Points / game', key: 'points', format: value => Utils.number(value).toFixed(1) },
+            { label: 'Rebounds / game', key: 'rebounds', format: value => Utils.number(value).toFixed(1) },
+            { label: 'Assists / game', key: 'assists', format: value => Utils.number(value).toFixed(1) },
+            { label: 'True shooting', key: 'ts_pct', format: value => `${Utils.number(value).toFixed(1)}%` },
+            { label: '3PT%', key: 'three_pct', format: value => `${Utils.number(value).toFixed(1)}%` }
+        ];
+    }
+
+    function renderCompare() {
+        const players = currentCompare();
+        if (!players.length) {
+            DOM['compare-workspace'].innerHTML = `
+                <div class="compare-empty">
+                    <div class="compare-empty-slots"><span class="compare-empty-slot">+</span><span class="compare-empty-slot">+</span><span class="compare-empty-slot">+</span></div>
+                    <h3>Build a side-by-side review</h3>
+                    <p>Select up to three ${state.sport} players from the database.</p>
+                    <button type="button" class="button primary" data-view="players">Choose players</button>
+                </div>`;
+            return;
+        }
+
+        const metrics = comparisonMetrics();
+        const header = `
+            <div class="compare-label-cell"></div>
+            ${players.map(player => `
+                <div class="compare-player-cell">
+                    <button type="button" data-action="toggle-compare" data-player-key="${Utils.escape(Utils.key(player))}" aria-label="Remove ${Utils.escape(player.name)}">×</button>
+                    ${avatarHTML(player)}<strong>${Utils.escape(player.name)}</strong><span>${Utils.escape(player.team)} · ${Utils.escape(player.league)}</span>
+                </div>`).join('')}`;
+        const rows = metrics.map(metric => {
+            const numericValues = metric.text ? [] : players.map(player => Utils.number(player[metric.key], -Infinity));
+            const best = numericValues.length ? Math.max(...numericValues) : null;
+            return `
+                <div class="compare-label-cell">${Utils.escape(metric.label)}</div>
+                ${players.map(player => {
+                    const raw = player[metric.key];
+                    const formatted = metric.text ? Utils.escape(raw || '—') : Utils.escape(metric.format ? metric.format(raw) : raw);
+                    const isBest = !metric.text && players.length > 1 && Utils.number(raw, -Infinity) === best;
+                    return `<div class="compare-value-cell ${isBest ? 'best' : ''}">${formatted}${metric.progress ? `<span class="compare-progress"><i style="width:${Utils.clamp(Utils.number(raw))}%"></i></span>` : ''}</div>`;
+                }).join('')}`;
+        }).join('');
+        DOM['compare-workspace'].innerHTML = `<div class="compare-grid" style="--compare-count:${players.length}">${header}${rows}</div>`;
+    }
+
+    function renderDataHub() {
+        const footballDays = Utils.daysOld(typeof PLAYER_DATA !== 'undefined' ? PLAYER_DATA.lastUpdated : null);
+        const basketballDays = Utils.daysOld(typeof BASKETBALL_DATA !== 'undefined' ? BASKETBALL_DATA.lastUpdated : null);
+        const customCount = state.importedPlayers.length;
+        const localBytes = new Blob([JSON.stringify({ state, imports: state.importedPlayers })]).size;
+        DOM['data-health-grid'].innerHTML = [
+            { label: 'Football snapshot', value: `${basePlayers.football.length} players`, state: 'stale', status: 'Dated', detail: footballDays === null ? 'Freshness unknown' : `${footballDays.toLocaleString()} days since update` },
+            { label: 'Basketball integration', value: `${basePlayers.basketball.length} players`, state: 'demo', status: 'Demo', detail: `8 competitions · ${basketballDays ?? '—'} days since demo date` },
+            { label: 'Custom records', value: `${customCount} players`, state: 'local', status: 'Local', detail: 'Stored only in this browser' },
+            { label: 'Workspace storage', value: localBytes < 1024 ? `${localBytes} B` : `${(localBytes / 1024).toFixed(1)} KB`, state: 'local', status: 'Private', detail: 'No cloud database connected' }
+        ].map(card => `
+            <div class="health-card">
+                <div class="health-card-top"><span>${card.label}</span><span class="health-state ${card.state}">${card.status}</span></div>
+                <strong>${card.value}</strong><p>${card.detail}</p>
+            </div>`).join('');
+
+        const registry = state.sport === 'football'
+            ? [
+                { code: 'FD', name: 'Football snapshot', detail: PLAYER_DATA.dataSource, confidence: 'Dated', color: '#5267ff', soft: '#edf0ff' },
+                { code: 'VX', name: 'Valuation model', detail: 'Estimated fair values & value edge', confidence: 'Estimated', color: '#8768ed', soft: '#f2efff' },
+                { code: 'CSV', name: 'Local imports', detail: `${state.importedPlayers.filter(player => player.sport === 'football').length} football records`, confidence: 'User-owned', color: '#1ca889', soft: '#e8f8f4' }
+            ]
+            : [
+                { code: 'BB', name: 'Basketball demo set', detail: 'NBA, WNBA, G League & Europe', confidence: 'Demo', color: '#ff6f4f', soft: '#fff0eb' },
+                { code: 'D1', name: 'Development pathways', detail: 'NCAA D1, CEBL & U SPORTS', confidence: 'Demo', color: '#5267ff', soft: '#edf0ff' },
+                { code: 'CSV', name: 'Local imports', detail: `${state.importedPlayers.filter(player => player.sport === 'basketball').length} basketball records`, confidence: 'User-owned', color: '#1ca889', soft: '#e8f8f4' }
+            ];
+        DOM['source-registry'].innerHTML = registry.map(source => `
+            <div class="source-row">
+                <span class="source-logo" style="--source-color:${source.color};--source-soft:${source.soft}">${source.code}</span>
+                <span class="source-copy"><strong>${Utils.escape(source.name)}</strong><span>${Utils.escape(source.detail)}</span></span>
+                <span class="confidence-pill">${Utils.escape(source.confidence)}</span>
+            </div>`).join('');
+    }
+
+    function playerProfileMetrics(player) {
+        if (player.sport === 'football') {
+            return [
+                ['Goals', Utils.number(player.goals)], ['Assists', Utils.number(player.assists)], ['xGI / 90', Utils.number(player.xgi_per_90).toFixed(2)],
+                ['Games', Utils.number(player.games)], ['Market value', Utils.currency(player.market_value_eur_m)], ['Value edge', `${Utils.number(player.undervaluation_pct) >= 0 ? '+' : ''}${Utils.number(player.undervaluation_pct).toFixed(0)}%`]
+            ];
+        }
+        return [
+            ['Points', Utils.number(player.points).toFixed(1)], ['Rebounds', Utils.number(player.rebounds).toFixed(1)], ['Assists', Utils.number(player.assists).toFixed(1)],
+            ['True shooting', `${Utils.number(player.ts_pct).toFixed(1)}%`], ['3PT', `${Utils.number(player.three_pct).toFixed(1)}%`], ['Usage', `${Utils.number(player.usage_pct).toFixed(1)}%`]
+        ];
+    }
+
+    function playerTraits(player) {
+        if (player.sport === 'football') {
+            const output = Utils.clamp(45 + Utils.number(player.xgi_per_90) * 48);
+            const value = Utils.clamp(50 + Math.log2(1 + Math.max(0, Utils.number(player.undervaluation_pct))) * 7);
+            const availability = Utils.clamp(55 + Utils.number(player.games) * 1.7);
+            return [['Performance', Math.round(output), '#5267ff'], ['Value signal', Math.round(value), '#1ca889'], ['Availability', Math.round(availability), '#8768ed'], ['Potential', player.potential, '#ff6f4f']];
+        }
+        const defense = Utils.clamp(52 + Utils.number(player.steals) * 10 + Utils.number(player.blocks) * 7);
+        const creation = Utils.clamp(50 + Utils.number(player.assists) * 5.5);
+        const efficiency = Utils.clamp(Utils.number(player.ts_pct, 50) * 1.35);
+        return [['Creation', Math.round(creation), '#5267ff'], ['Defensive event rate', Math.round(defense), '#1ca889'], ['Scoring efficiency', Math.round(efficiency), '#8768ed'], ['Potential', player.potential, '#ff6f4f']];
+    }
+
+    function openPlayerDrawer(key) {
+        const player = findPlayer(key);
+        if (!player) return;
+        const metrics = playerProfileMetrics(player);
+        const traits = playerTraits(player);
+        DOM['drawer-content'].innerHTML = `
+            <div class="drawer-hero">
+                <div class="drawer-identity">
+                    ${avatarHTML(player)}
+                    <div><h2>${Utils.escape(player.name)}</h2><p>${Utils.escape(player.team)} · ${Utils.escape(player.league)}</p></div>
+                </div>
+                <div class="drawer-badges"><span>${Utils.escape(player.positionLabel || player.position)}</span><span>${player.age || '—'} years</span><span>${Utils.escape(player.nationality)}</span><span>${Utils.escape(player.archetype || 'Player profile')}</span></div>
+                <div class="drawer-actions">
+                    <button class="button primary" type="button" data-action="toggle-shortlist" data-player-key="${Utils.escape(key)}">${isShortlisted(player) ? 'Remove shortlist' : 'Add to shortlist'}</button>
+                    <button class="button secondary" type="button" data-action="toggle-compare" data-player-key="${Utils.escape(key)}">${isComparing(player) ? 'Remove comparison' : 'Compare player'}</button>
+                </div>
+            </div>
+            <div class="drawer-score-grid">
+                <div class="drawer-score"><strong>${player.score}</strong><span>Recruitment score</span></div>
+                <div class="drawer-score"><strong>${player.potential}</strong><span>Potential</span></div>
+                <div class="drawer-score"><strong>${player.readiness}</strong><span>Readiness</span></div>
+            </div>
+            <section class="drawer-section"><h3>Performance snapshot</h3><div class="metric-grid">${metrics.map(([label, value]) => `<div class="profile-metric"><span>${Utils.escape(label)}</span><strong>${Utils.escape(value)}</strong></div>`).join('')}</div></section>
+            <section class="drawer-section"><h3>Scouting signals</h3><div class="trait-list">${traits.map(([label, value, color]) => `<div class="trait-row"><span>${Utils.escape(label)}</span><span class="trait-track" style="--trait-color:${color}"><i style="width:${Utils.clamp(value)}%"></i></span><strong>${value}</strong></div>`).join('')}</div></section>
+            <section class="drawer-section"><h3>Scout context</h3><textarea class="drawer-note" data-note-key="${Utils.escape(key)}" maxlength="500" placeholder="Add film, role, medical or character context…">${Utils.escape(state.notes[key] || '')}</textarea><div class="note-helper"><span>Saved locally on this device</span><button type="button" data-save-note="${Utils.escape(key)}">Save note</button></div></section>
+            <section class="drawer-section"><h3>Data provenance</h3><div class="metric-grid"><div class="profile-metric"><span>Source</span><strong>${Utils.escape(player.source)}</strong></div><div class="profile-metric"><span>Updated</span><strong>${Utils.escape(Utils.formatDate(player.updatedAt))}</strong></div><div class="profile-metric"><span>Confidence</span><strong>${Utils.escape(player.confidence || 'Estimated')}</strong></div></div></section>`;
+        DOM['player-drawer'].classList.add('open');
+        DOM['drawer-backdrop'].classList.add('open');
+        DOM['player-drawer'].setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closePlayerDrawer() {
+        DOM['player-drawer'].classList.remove('open');
+        DOM['drawer-backdrop'].classList.remove('open');
+        DOM['player-drawer'].setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+
+    function toggleShortlist(key) {
+        const player = findPlayer(key);
+        if (!player) return;
+        const index = state.shortlist.indexOf(key);
+        if (index >= 0) {
+            state.shortlist.splice(index, 1);
+            showToast('Removed from shortlist', player.name);
+        } else {
+            state.shortlist.push(key);
+            showToast('Added to shortlist', `${player.name} is on your recruitment board`);
+        }
+        persist();
+        updateCounts();
+        renderDashboard();
+        renderCurrentView();
+        if (DOM['player-drawer'].classList.contains('open')) openPlayerDrawer(key);
+    }
+
+    function toggleCompare(key) {
+        const player = findPlayer(key);
+        if (!player) return;
+        const index = state.compare.indexOf(key);
+        if (index >= 0) {
+            state.compare.splice(index, 1);
+            showToast('Removed from comparison', player.name);
+        } else {
+            const currentKeys = currentCompare().map(Utils.key);
+            if (currentKeys.length >= CONFIG.maxCompare) {
+                showToast('Comparison is full', 'Remove one player before adding another');
+                return;
+            }
+            state.compare.push(key);
+            showToast('Added to comparison', `${player.name} · ${currentKeys.length + 1} of ${CONFIG.maxCompare}`);
+        }
+        persist();
+        updateCounts();
+        renderCurrentView();
+        if (DOM['player-drawer'].classList.contains('open')) openPlayerDrawer(key);
+    }
+
+    function saveNote(key, value) {
+        const trimmed = String(value || '').slice(0, 500);
+        if (trimmed) state.notes[key] = trimmed;
+        else delete state.notes[key];
+        persist();
+    }
+
+    function showToast(title, message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `<span class="toast-icon">✓</span><span><strong>${Utils.escape(title)}</strong><span>${Utils.escape(message)}</span></span><button type="button" aria-label="Dismiss">×</button>`;
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        DOM['toast-region'].appendChild(toast);
+        setTimeout(() => toast.remove(), 3800);
+    }
+
+    function openSidebar() {
+        DOM.sidebar.classList.add('open');
+        DOM['sidebar-backdrop'].classList.add('open');
+    }
+
+    function closeSidebar() {
+        DOM.sidebar.classList.remove('open');
+        DOM['sidebar-backdrop'].classList.remove('open');
+    }
+
+    function resetFilters() {
+        state.search = '';
+        state.league = '';
+        state.position = '';
+        state.age = '';
+        state.sort = 'score';
+        state.page = 1;
+        DOM['global-search'].value = '';
+        DOM['table-search'].value = '';
+        populateFilters();
+        renderPlayerDatabase();
+    }
+
+    function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let quoted = false;
+        for (let index = 0; index < text.length; index += 1) {
+            const char = text[index];
+            const next = text[index + 1];
+            if (char === '"' && quoted && next === '"') {
+                field += '"';
+                index += 1;
+            } else if (char === '"') {
+                quoted = !quoted;
+            } else if (char === ',' && !quoted) {
+                row.push(field.trim());
+                field = '';
+            } else if ((char === '\n' || char === '\r') && !quoted) {
+                if (char === '\r' && next === '\n') index += 1;
+                row.push(field.trim());
+                if (row.some(value => value !== '')) rows.push(row);
+                row = [];
+                field = '';
+            } else {
+                field += char;
+            }
+        }
+        row.push(field.trim());
+        if (row.some(value => value !== '')) rows.push(row);
+        if (rows.length < 2) return [];
+        const headers = rows[0].map(header => header.toLowerCase().trim().replace(/[\s-]+/g, '_'));
+        return rows.slice(1).map(values => headers.reduce((record, header, index) => {
+            record[header] = values[index] ?? '';
+            return record;
+        }, {}));
+    }
+
+    async function importCSV(file) {
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('File is too large', 'Use a CSV smaller than 5 MB');
+            return;
+        }
+        try {
+            const records = parseCSV(await file.text());
+            const valid = records.filter(record => record.name && record.team && (record.league || record.competition) && record.position);
+            if (!valid.length) {
+                showToast('No valid player rows', 'Required: name, team, league and position');
+                return;
+            }
+            const normalized = valid.map((record, index) => normalizeImportedPlayer(record, state.importedPlayers.length + index));
+            const existingKeys = new Set(state.importedPlayers.map(Utils.key));
+            normalized.forEach(player => {
+                if (!existingKeys.has(Utils.key(player))) state.importedPlayers.push(player);
+            });
+            const stored = Storage.set(CONFIG.importsKey, state.importedPlayers);
+            if (!stored) {
+                showToast('Browser storage is full', 'Export or remove existing local records');
+                return;
+            }
+            state.sport = normalized[0].sport;
+            populateFilters();
+            renderAll();
+            switchView('players');
+            showToast('CSV import complete', `${normalized.length} ${normalized[0].sport} profiles added locally`);
+        } catch (error) {
+            showToast('Import failed', 'Check the CSV format and try again');
+        } finally {
+            DOM['csv-file'].value = '';
+        }
+    }
+
+    function csvCell(value) {
+        const string = String(value ?? '');
+        return `"${string.replace(/"/g, '""')}"`;
+    }
+
+    function exportPlayers(players, filename) {
+        if (!players.length) {
+            showToast('Nothing to export', 'Add or filter players first');
+            return;
+        }
+        const columns = state.sport === 'football'
+            ? ['name', 'team', 'league', 'age', 'nationality', 'position', 'score', 'potential', 'readiness', 'goals', 'assists', 'xgi_per_90', 'market_value_eur_m', 'undervaluation_pct', 'source']
+            : ['name', 'team', 'league', 'age', 'nationality', 'position', 'score', 'potential', 'readiness', 'points', 'rebounds', 'assists', 'steals', 'blocks', 'fg_pct', 'three_pct', 'ts_pct', 'source'];
+        const csv = [columns.join(','), ...players.map(player => columns.map(column => csvCell(player[column])).join(','))].join('\n');
+        downloadBlob(csv, `${filename}.csv`, 'text/csv;charset=utf-8');
+        showToast('Export ready', `${players.length} profiles exported as CSV`);
+    }
+
+    function downloadBlob(content, filename, type) {
+        const url = URL.createObjectURL(new Blob([content], { type }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadTemplate() {
+        const header = 'name,team,league,age,nationality,position,sport,score,potential,readiness,season';
+        const example = state.sport === 'football'
+            ? 'Example Player,Example FC,Premier League,22,Canada,M,football,82,88,76,2025-26'
+            : 'Example Player,Toronto Example,CEBL,22,Canada,G,basketball,82,88,76,2025';
+        downloadBlob(`${header}\n${example}\n`, 'scorvia-player-import-template.csv', 'text/csv;charset=utf-8');
+    }
+
+    function bindEvents() {
+        document.addEventListener('click', event => {
+            const viewButton = event.target.closest('[data-view]');
+            if (viewButton && viewButton.dataset.view) {
+                event.preventDefault();
+                switchView(viewButton.dataset.view);
+                return;
+            }
+
+            const sportButton = event.target.closest('[data-sport]');
+            if (sportButton) {
+                switchSport(sportButton.dataset.sport);
+                return;
+            }
+
+            const actionButton = event.target.closest('[data-action]');
+            if (actionButton) {
+                event.stopPropagation();
+                const key = actionButton.dataset.playerKey;
+                if (actionButton.dataset.action === 'toggle-shortlist') toggleShortlist(key);
+                if (actionButton.dataset.action === 'toggle-compare') toggleCompare(key);
+                return;
+            }
+
+            const playerButton = event.target.closest('[data-player-key]');
+            if (playerButton) {
+                openPlayerDrawer(playerButton.dataset.playerKey);
+                return;
+            }
+
+            const pageButton = event.target.closest('[data-page]');
+            if (pageButton && !pageButton.disabled) {
+                state.page = Utils.number(pageButton.dataset.page, 1);
+                renderPlayerDatabase();
+                document.getElementById('view-players').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+            }
+
+            const densityButton = event.target.closest('[data-density]');
+            if (densityButton) {
+                state.density = densityButton.dataset.density;
+                document.querySelectorAll('[data-density]').forEach(button => button.classList.toggle('active', button === densityButton));
+                renderPlayerDatabase();
+                persist();
+                return;
+            }
+
+            const saveButton = event.target.closest('[data-save-note]');
+            if (saveButton) {
+                const input = DOM['drawer-content'].querySelector(`[data-note-key="${CSS.escape(saveButton.dataset.saveNote)}"]`);
+                if (input) saveNote(saveButton.dataset.saveNote, input.value);
+                showToast('Scout note saved', 'Available in this local workspace');
+            }
+        });
+
+        const applySearch = Utils.debounce(value => {
+            state.search = value;
+            state.page = 1;
+            if (state.view !== 'players') switchView('players');
+            else renderPlayerDatabase();
+        });
+
+        DOM['global-search'].addEventListener('input', event => {
+            DOM['table-search'].value = event.target.value;
+            applySearch(event.target.value);
+        });
+        DOM['table-search'].addEventListener('input', event => {
+            DOM['global-search'].value = event.target.value;
+            state.search = event.target.value;
+            state.page = 1;
+            renderPlayerDatabase();
+        });
+        DOM['league-filter'].addEventListener('change', event => { state.league = event.target.value; state.page = 1; renderPlayerDatabase(); });
+        DOM['position-filter'].addEventListener('change', event => { state.position = event.target.value; state.page = 1; renderPlayerDatabase(); });
+        DOM['age-filter'].addEventListener('change', event => { state.age = event.target.value; state.page = 1; renderPlayerDatabase(); });
+        DOM['sort-filter'].addEventListener('change', event => { state.sort = event.target.value; state.page = 1; renderPlayerDatabase(); });
+        DOM['filter-reset'].addEventListener('click', resetFilters);
+        DOM['empty-reset'].addEventListener('click', resetFilters);
+
+        DOM['mobile-menu'].addEventListener('click', openSidebar);
+        DOM['sidebar-backdrop'].addEventListener('click', closeSidebar);
+        DOM['drawer-close'].addEventListener('click', closePlayerDrawer);
+        DOM['drawer-backdrop'].addEventListener('click', closePlayerDrawer);
+        DOM['data-health-button'].addEventListener('click', () => switchView('data'));
+        DOM['clear-compare'].addEventListener('click', () => {
+            const currentKeys = new Set(currentCompare().map(Utils.key));
+            state.compare = state.compare.filter(key => !currentKeys.has(key));
+            persist();
+            updateCounts();
+            renderCompare();
+            showToast('Comparison cleared', `${state.sport} review reset`);
+        });
+
+        ['dashboard-import', 'players-import', 'data-import', 'csv-dropzone'].forEach(id => DOM[id].addEventListener('click', () => DOM['csv-file'].click()));
+        DOM['csv-file'].addEventListener('change', event => importCSV(event.target.files[0]));
+        DOM['csv-dropzone'].addEventListener('dragover', event => { event.preventDefault(); DOM['csv-dropzone'].classList.add('dragover'); });
+        DOM['csv-dropzone'].addEventListener('dragleave', () => DOM['csv-dropzone'].classList.remove('dragover'));
+        DOM['csv-dropzone'].addEventListener('drop', event => {
+            event.preventDefault();
+            DOM['csv-dropzone'].classList.remove('dragover');
+            importCSV(event.dataTransfer.files[0]);
+        });
+        DOM['players-export'].addEventListener('click', () => exportPlayers(filterPlayers(), `scorvia-${state.sport}-database`));
+        DOM['shortlist-export'].addEventListener('click', () => exportPlayers(currentShortlist(), `scorvia-${state.sport}-shortlist`));
+        DOM['download-template'].addEventListener('click', downloadTemplate);
+
+        document.addEventListener('input', event => {
+            const note = event.target.closest('[data-note-key]');
+            if (note) saveNote(note.dataset.noteKey, note.value);
+        });
+
+        document.addEventListener('keydown', event => {
+            const tag = document.activeElement?.tagName;
+            const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+            if (event.key === '/' && !typing) {
+                event.preventDefault();
+                DOM['global-search'].focus();
+                DOM.topbar.classList.add('search-open');
+            }
+            if (event.key === 'Escape') {
+                closePlayerDrawer();
+                closeSidebar();
+                DOM.topbar.classList.remove('search-open');
+            }
+        });
+    }
+
+    function registerServiceWorker() {
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+    }
+
+    function init() {
+        cacheDOM();
+        const initialView = new URLSearchParams(window.location.search).get('view');
+        if (VIEW_LABELS[initialView]) state.view = initialView;
+        populateFilters();
+        bindEvents();
+        renderAll();
+        document.querySelectorAll('[data-density]').forEach(button => button.classList.toggle('active', button.dataset.density === state.density));
+        registerServiceWorker();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
 })();

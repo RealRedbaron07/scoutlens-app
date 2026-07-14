@@ -52,7 +52,7 @@
 - [ ] Test on mobile
 
 ### 3. Create Twitter (10 min)
-- [ ] Create `@ScoutLensHQ`
+- [ ] Create `@ScorviaHQ`
 - [ ] Set bio with your URL
 - [ ] Add header image
 - [ ] Post intro tweet from `promotion/twitter_intro.txt`
@@ -75,7 +75,7 @@
 - Reply to 5-10 football analytics tweets
 
 **Afternoon (12-2 PM UK) - 10 min:**
-- Reply to transfer rumors with ScoutLens data
+- Reply to transfer rumors with Scorvia data
 - Quote tweet pundits with "The data says..."
 
 **Evening (6-8 PM UK) - 15 min:**

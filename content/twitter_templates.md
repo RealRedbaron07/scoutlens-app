@@ -1,4 +1,4 @@
-# Twitter Thread Templates for ScoutLens
+# Twitter Thread Templates for Scorvia
 
 Use these templates for weekly content. Modify player data based on your scraper output.
 

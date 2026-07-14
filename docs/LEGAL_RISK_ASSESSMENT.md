@@ -1,4 +1,4 @@
-# ⚖️ Legal Risk Assessment - ScoutLens
+# ⚖️ Legal Risk Assessment - Scorvia
 
 **Date:** December 2024  
 **Status:** ⚠️ **Medium Risk** - Some concerns, but manageable with proper steps
@@ -179,7 +179,7 @@
 
 ```html
 <h2>Terms of Service</h2>
-<p>By using ScoutLens, you agree to:</p>
+<p>By using Scorvia, you agree to:</p>
 <ul>
   <li>Use data for informational purposes only</li>
   <li>Not redistribute our data or analysis</li>

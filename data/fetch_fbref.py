@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ScoutLens - FBref Data Fetcher
+Scorvia - FBref Data Fetcher
 Free, current-season xG/xA data from fbref.com
 
 Usage:
@@ -275,7 +275,7 @@ if (typeof module !== 'undefined') {{
     print(f"   🌟 {len(rising)} rising stars (U23)")
 
 def main():
-    print("🔭 ScoutLens - FBref Data Fetcher")
+    print("Scorvia - FBref Data Fetcher")
     print("=" * 50)
     print("📅 Fetching CURRENT 2024-25 season data (FREE!)")
     print()
@@ -305,4 +305,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-

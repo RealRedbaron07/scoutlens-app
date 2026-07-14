@@ -4,654 +4,433 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ScoutLens - Find Undervalued Football Players | Hidden Gems & Transfer Values</title>
-    <meta name="description"
-        content="Discover undervalued footballers using market value estimates & xG stats. 300+ players across 25+ leagues. Find hidden gems before the big clubs do. Free to use.">
-    <meta name="keywords"
-        content="football scouting, undervalued players, transfer market, xG stats, hidden gems, football analytics, player values, football transfers">
-    <meta name="author" content="ScoutLens">
+    <meta name="theme-color" content="#101727">
+    <meta name="description" content="Scorvia is a free, multi-sport recruitment workspace for football and basketball scouting teams.">
+    <meta name="author" content="Scorvia">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#0a0d10">
-    <link rel="canonical" href="https://scoutlens-app.vercel.app/">
+    <title>Scorvia — Multi-sport recruitment intelligence</title>
 
-    <!-- PWA -->
     <link rel="manifest" href="manifest.json">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="ScoutLens">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=5">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101727'/%3E%3Cpath d='M43 19.5c-2.4-3-6.2-4.5-11-4.5-8.1 0-13 4.1-13 9.8 0 5.2 3.4 7.7 11.5 9.2 5.1.9 6.5 1.8 6.5 3.7 0 2-1.9 3.2-5.3 3.2-4.1 0-7.1-1.5-9.6-4.4l-5.2 5c3.5 4.2 8.3 6.4 14.6 6.4 8.4 0 13.7-4.2 13.7-10.7 0-5.5-3.6-8.1-11.7-9.5-5-.9-6.2-1.6-6.2-3.2 0-1.7 1.7-2.7 4.6-2.7 3.5 0 6.2 1.2 8.2 3.5z' fill='%23d9ff5b'/%3E%3C/svg%3E">
 
-    <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://scoutlens-app.vercel.app/">
-    <meta property="og:title" content="ScoutLens - Find Undervalued Football Players">
-    <meta property="og:description"
-        content="Discover hidden gems using market value estimates & xG data. 300+ players across 25+ leagues. Scout before the big clubs do.">
-    <meta property="og:image" content="https://scoutlens-app.vercel.app/og-image.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:site_name" content="ScoutLens">
+    <meta property="og:title" content="Scorvia — Multi-sport recruitment intelligence">
+    <meta property="og:description" content="Build shortlists, compare players, and evaluate football and basketball talent in one free workspace.">
+    <meta property="og:image" content="/og-image.svg">
 
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:url" content="https://scoutlens-app.vercel.app/">
-    <meta name="twitter:title" content="ScoutLens - Find Undervalued Football Players">
-    <meta name="twitter:description"
-        content="Discover hidden gems using market value estimates & xG data. 300+ players across 25+ leagues.">
-    <meta name="twitter:image" content="https://scoutlens-app.vercel.app/og-image.png">
-
-    <!-- Structured Data / JSON-LD -->
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "ScoutLens",
-        "description": "Football scouting tool to find undervalued players using market value estimates and xG statistics",
-        "url": "https://scoutlens-app.vercel.app",
-        "applicationCategory": "Sports",
+        "name": "Scorvia",
+        "description": "Multi-sport player scouting and recruitment workspace",
+        "applicationCategory": "SportsApplication",
         "operatingSystem": "Web",
-        "offers": {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "USD"
-        },
-        "aggregateRating": {
-            "@type": "AggregateRating",
-            "ratingValue": "4.8",
-            "ratingCount": "127"
-        }
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
     }
     </script>
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=2">
-    <link rel="icon"
-        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔭</text></svg>">
-
-    <!-- Google Analytics - Replace G-XXXXXXXXXX with your Measurement ID -->
-    <!-- <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-XXXXXXXXXX');
-    </script> -->
 </head>
 
 <body>
-    <!-- Loading Screen -->
-    <div id="loader" class="loader">
-        <div class="loader-content">
-            <div class="loader-icon">
-                <svg viewBox="0 0 100 100" class="radar-svg">
-                    <circle cx="50" cy="50" r="45" class="radar-circle" />
-                    <circle cx="50" cy="50" r="30" class="radar-circle" />
-                    <circle cx="50" cy="50" r="15" class="radar-circle" />
-                    <line x1="50" y1="50" x2="50" y2="5" class="radar-sweep" />
-                </svg>
+    <div class="app-shell" id="app-shell">
+        <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">S</div>
+                <div class="brand-copy">
+                    <strong>Scorvia</strong>
+                    <span>Recruitment intelligence</span>
+                </div>
             </div>
-            <h1 class="loader-title">ScoutLens</h1>
-            <p class="loader-subtitle">Finding mispriced players...</p>
-        </div>
-    </div>
 
-    <!-- Landing Page (for first-time visitors) -->
-    <div id="landing" class="landing-page">
-        <div class="landing-hero">
-            <nav class="landing-nav">
-                <div class="landing-logo">
-                    <span>🔭</span>
-                    <span>ScoutLens</span>
+            <div class="workspace-switcher">
+                <div class="workspace-avatar">NP</div>
+                <div>
+                    <span>Workspace</span>
+                    <strong>Northstar Project</strong>
                 </div>
-                <div class="landing-nav-links">
-                    <a href="#features">Features</a>
-                    <a href="#pricing">Pricing</a>
-                    <button class="btn btn-primary btn-sm" onclick="App.enterApp()">Open App →</button>
-                </div>
+                <span class="workspace-chevron" aria-hidden="true">⌄</span>
+            </div>
+
+            <div class="sport-switch" role="group" aria-label="Choose sport">
+                <button class="sport-option active" data-sport="football" type="button">
+                    <span class="sport-icon" aria-hidden="true">◉</span>
+                    Football
+                </button>
+                <button class="sport-option" data-sport="basketball" type="button">
+                    <span class="sport-icon basketball-icon" aria-hidden="true">●</span>
+                    Basketball
+                </button>
+            </div>
+
+            <nav class="side-nav">
+                <span class="nav-eyebrow">Workspace</span>
+                <button class="side-nav-item active" data-view="dashboard" type="button">
+                    <span class="nav-glyph" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/></svg>
+                    </span>
+                    Command centre
+                </button>
+                <button class="side-nav-item" data-view="players" type="button">
+                    <span class="nav-glyph" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0H5Z"/></svg>
+                    </span>
+                    Player database
+                    <span class="nav-count" id="player-nav-count">0</span>
+                </button>
+                <button class="side-nav-item" data-view="shortlist" type="button">
+                    <span class="nav-glyph" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg>
+                    </span>
+                    Shortlist
+                    <span class="nav-count" id="shortlist-nav-count">0</span>
+                </button>
+                <button class="side-nav-item" data-view="compare" type="button">
+                    <span class="nav-glyph" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M7 4h2v16H7V4Zm8 4h2v12h-2V8ZM3 11h2v9H3v-9Zm16-5h2v14h-2V6Z"/></svg>
+                    </span>
+                    Compare
+                    <span class="nav-count" id="compare-nav-count">0</span>
+                </button>
+
+                <span class="nav-eyebrow nav-eyebrow-secondary">Manage</span>
+                <button class="side-nav-item" data-view="data" type="button">
+                    <span class="nav-glyph" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 3c-4.4 0-8 1.3-8 3v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6c0-1.7-3.6-3-8-3Zm0 2c3.7 0 5.7.9 6 1-.3.2-2.3 1-6 1s-5.7-.8-6-1c.3-.1 2.3-1 6-1Zm0 14c-3.8 0-5.8-.9-6-1v-3.5c1.5.7 3.7 1 6 1s4.5-.3 6-1V18c-.2.1-2.2 1-6 1Zm0-5.5c-3.8 0-5.8-.9-6-1V9c1.5.7 3.7 1 6 1s4.5-.3 6-1v3.5c-.2.1-2.2 1-6 1Z"/></svg>
+                    </span>
+                    Data hub
+                </button>
             </nav>
 
-            <div class="hero-content">
-                <div class="hero-badge">🏆 #1 Football Scouting Tool</div>
-                <h1 class="hero-title">Find <span class="gradient-text">Undervalued</span> Players<br>Before Anyone Else
-                </h1>
-                <p class="hero-subtitle">Market value estimates • xG analytics • 25+ leagues<br>Discover hidden gems
-                    that big clubs are sleeping on.</p>
+            <div class="sidebar-bottom">
+                <div class="beta-card">
+                    <div class="beta-card-top">
+                        <span>Founding beta</span>
+                        <span class="free-pill">FREE</span>
+                    </div>
+                    <strong>Build before you buy.</strong>
+                    <p>Every scouting workflow stays unlocked while Scorvia earns its first revenue.</p>
+                    <button type="button" data-view="data">Connect your data <span>→</span></button>
+                </div>
+                <div class="sidebar-meta">
+                    <span class="status-dot"></span>
+                    Local-first workspace
+                    <span>v2.0</span>
+                </div>
+            </div>
+        </aside>
 
-                <div class="hero-cta">
-                    <button class="btn btn-primary btn-xl" onclick="App.enterApp()">
-                        Start Scouting Free →
+        <button class="sidebar-backdrop" id="sidebar-backdrop" aria-label="Close navigation"></button>
+
+        <div class="workspace">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation">
+                        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                     </button>
-                    <p class="hero-note">No signup required • 300+ players analyzed</p>
-                </div>
-
-                <div class="hero-stats">
-                    <div class="hero-stat">
-                        <span class="hero-stat-value">300+</span>
-                        <span class="hero-stat-label">Players Tracked</span>
-                    </div>
-                    <div class="hero-stat">
-                        <span class="hero-stat-value">25+</span>
-                        <span class="hero-stat-label">Leagues Covered</span>
-                    </div>
-                    <div class="hero-stat">
-                        <span class="hero-stat-value">Snapshot</span>
-                        <span class="hero-stat-label">Analysis</span>
+                    <div class="breadcrumb">
+                        <span>Scorvia</span>
+                        <span class="breadcrumb-separator">/</span>
+                        <strong id="breadcrumb-label">Command centre</strong>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        <!-- Features Section -->
-        <section id="features" class="landing-section">
-            <h2 class="section-title">Why Scouts Love ScoutLens</h2>
-            <div class="features-grid">
-                <div class="feature-card">
-                    <span class="feature-icon">📊</span>
-                    <h3>Market Value Estimates</h3>
-                    <p>Data-driven market value calculations based on performance, age, and league context. Updated
-                        regularly.</p>
-                </div>
-                <div class="feature-card">
-                    <span class="feature-icon">💎</span>
-                    <h3>Hidden Gem Discovery</h3>
-                    <p>25+ leagues including Championship, Eredivisie, Portugal, Brazil & more.</p>
-                </div>
-                <div class="feature-card">
-                    <span class="feature-icon">⏰</span>
-                    <h3>Contract Expiry Alerts</h3>
-                    <p>Know which stars are available on free transfers in 2025.</p>
-                </div>
-                <div class="feature-card">
-                    <span class="feature-icon">🔄</span>
-                    <h3>Player Comparison</h3>
-                    <p>Compare up to 3 players side-by-side with all key stats.</p>
-                </div>
-                <div class="feature-card">
-                    <span class="feature-icon">📥</span>
-                    <h3>Export to CSV</h3>
-                    <p>Download player data for your own analysis and reports.</p>
-                </div>
-                <div class="feature-card">
-                    <span class="feature-icon">📰</span>
-                    <h3>Transfer Rumors</h3>
-                    <p>Stay updated on the latest transfer news from reliable sources.</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Social Proof -->
-        <section class="landing-section social-proof">
-            <h2 class="section-title">Trusted by Football Analysts</h2>
-            <div class="testimonials">
-                <div class="testimonial">
-                    <p>"Finally a tool with accurate market value estimates. Found 3 signings for my FM save within an
-                        hour."</p>
-                    <span class="testimonial-author">— @FMAnalyst, Twitter</span>
-                </div>
-                <div class="testimonial">
-                    <p>"The hidden gems feature is incredible. Discovered players I'd never heard of who are now in the
-                        Premier League."</p>
-                    <span class="testimonial-author">— Scout, Championship Club</span>
-                </div>
-                <div class="testimonial">
-                    <p>"Contract expiry tracking alone is worth it. Salah, Trent, Kimmich - all in one place."</p>
-                    <span class="testimonial-author">— @TransferExpert</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- Pricing Section -->
-        <section id="pricing" class="landing-section pricing-section">
-            <h2 class="section-title">Simple Pricing</h2>
-            <div class="pricing-grid">
-                <div class="pricing-card">
-                    <h3>Free</h3>
-                    <div class="pricing-price">$0<span>/forever</span></div>
-                    <ul class="pricing-features">
-                        <li>✓ Top 5 undervalued players</li>
-                        <li>✓ Basic search & filter</li>
-                        <li>✓ Transfer rumors</li>
-                        <li>✓ Player comparison (2 players)</li>
-                        <li>✗ Full player database</li>
-                        <li>✗ Export to CSV</li>
-                        <li>✗ Price alerts</li>
-                    </ul>
-                    <button class="btn btn-ghost btn-block" onclick="App.enterApp()">Get Started</button>
-                </div>
-                <div class="pricing-card featured">
-                    <div class="pricing-badge">MOST POPULAR</div>
-                    <h3>Pro</h3>
-                    <div class="pricing-price">$9<span>/month</span></div>
-                    <ul class="pricing-features">
-                        <li>✓ <strong>All 300+ players</strong></li>
-                        <li>✓ Advanced filters</li>
-                        <li>✓ Unlimited comparisons</li>
-                        <li>✓ Export to CSV/PDF</li>
-                        <li>✓ Price drop alerts</li>
-                        <li>✓ Contract expiry data</li>
-                        <li>✓ Weekly email reports</li>
-                    </ul>
-                    <button class="btn btn-primary btn-block" onclick="App.showUpgrade()">Upgrade to Pro</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- Final CTA -->
-        <section class="landing-section cta-section">
-            <h2>Ready to Find Your Next Hidden Gem?</h2>
-            <p>Join thousands of scouts and analysts using ScoutLens.</p>
-            <button class="btn btn-primary btn-xl" onclick="App.enterApp()">
-                Open ScoutLens Free →
-            </button>
-        </section>
-
-        <!-- Footer -->
-        <footer class="landing-footer">
-            <p>© 2024 ScoutLens. Data from Football-Data.org. Market values are estimates. Not affiliated with any
-                league or club.</p>
-        </footer>
-    </div>
-
-    <!-- Mobile Navigation Menu -->
-    <div class="nav-menu-overlay" id="nav-menu-overlay"></div>
-    <div class="nav-menu" id="nav-menu">
-        <div
-            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-subtle);">
-            <h3 style="margin: 0;">Menu</h3>
-            <button class="nav-menu-close" id="nav-menu-close"
-                style="background: none; border: none; color: var(--text-primary); font-size: 1.5rem; cursor: pointer; padding: 0.5rem;">×</button>
-        </div>
-        <a href="#" class="nav-menu-link active" data-view="dashboard">
-            <span>📊</span> <span>Undervalued</span>
-        </a>
-        <a href="#" class="nav-menu-link" data-view="performers">
-            <span>⚡</span> <span>Top xGI</span>
-        </a>
-        <a href="#" class="nav-menu-link" data-view="rising">
-            <span>🌟</span> <span>Rising Stars</span>
-        </a>
-        <a href="#" class="nav-menu-link" data-view="gems">
-            <span>💎</span> <span>Hidden Gems</span>
-        </a>
-        <a href="#" class="nav-menu-link" data-view="bargains">
-            <span>⏰</span> <span>Bargains</span>
-        </a>
-        <a href="#" class="nav-menu-link" data-view="rumors">
-            <span>📰</span> <span>Rumors</span>
-        </a>
-        <a href="#" class="nav-menu-link" data-view="watchlist">
-            <span>★</span> <span>Saved</span>
-        </a>
-    </div>
-
-    <!-- Filter Panel (slide-out) -->
-    <div id="filter-panel" class="filter-panel hidden">
-        <div class="filter-header">
-            <h3>Filters & Sort</h3>
-            <button class="filter-close-btn" data-action="toggle-filters">×</button>
-        </div>
-
-        <div class="filter-section">
-            <label class="filter-label">Sort By</label>
-            <select id="sort-by" class="filter-select">
-                <option value="undervaluation">Undervaluation %</option>
-                <option value="market_value">Market Value</option>
-                <option value="xgi">xGI per 90</option>
-                <option value="goals">Goals</option>
-                <option value="age_asc">Age (Youngest)</option>
-                <option value="age_desc">Age (Oldest)</option>
-            </select>
-        </div>
-
-        <div class="filter-section">
-            <label class="filter-label">League</label>
-            <select id="filter-league" class="filter-select">
-                <option value="">All Leagues</option>
-                <option value="Premier League">Premier League</option>
-                <option value="La Liga">La Liga</option>
-                <option value="Bundesliga">Bundesliga</option>
-                <option value="Serie A">Serie A</option>
-                <option value="Ligue 1">Ligue 1</option>
-                <option value="Championship">Championship</option>
-                <option value="Eredivisie">Eredivisie</option>
-                <option value="Primeira Liga">Primeira Liga</option>
-                <option value="Brasileirão">Brasileirão</option>
-            </select>
-        </div>
-
-        <div class="filter-section">
-            <label class="filter-label">Position</label>
-            <select id="filter-position" class="filter-select">
-                <option value="">All Positions</option>
-                <option value="F">Forward</option>
-                <option value="M">Midfielder</option>
-                <option value="D">Defender</option>
-                <option value="GK">Goalkeeper</option>
-            </select>
-        </div>
-
-        <div class="filter-section">
-            <label class="filter-label">Max Age</label>
-            <input type="range" id="filter-age" min="16" max="40" value="40" class="filter-range">
-            <span id="age-value">40</span>
-        </div>
-
-        <div class="filter-section">
-            <label class="filter-label">Max Value (€M)</label>
-            <input type="range" id="filter-value" min="1" max="200" value="200" class="filter-range">
-            <span id="value-display">€200M</span>
-        </div>
-
-        <div class="filter-actions">
-            <button class="btn btn-primary" data-action="apply-filters">Apply Filters</button>
-            <button class="btn btn-ghost" data-action="reset-filters">Reset</button>
-        </div>
-
-        <div class="filter-section"
-            style="border-top: 2px solid var(--border-default); margin-top: 1rem; padding-top: 1.5rem;">
-            <label class="filter-label">Pro Features</label>
-            <button class="export-btn" onclick="App.exportToCSV()" style="width: 100%; margin-bottom: 0.75rem;">
-                📥 Export to CSV
-            </button>
-            <button class="btn btn-ghost" onclick="App.showUpgrade()" style="width: 100%;">
-                🔔 Set Price Alerts
-            </button>
-        </div>
-    </div>
-
-    <!-- Main App -->
-    <div id="app" class="app hidden">
-        <!-- Navigation -->
-        <nav class="nav">
-            <div class="nav-brand">
-                <button class="nav-hamburger" id="nav-hamburger" aria-label="Menu" style="display: none;">
-                    ☰
-                </button>
-                <span class="nav-logo">🔭</span>
-                <span class="nav-title">ScoutLens</span>
-            </div>
-            <div class="nav-links">
-                <button class="nav-link active" data-view="dashboard">
-                    <span class="nav-link-icon">📊</span>
-                    <span class="nav-link-text">Undervalued</span>
-                </button>
-                <button class="nav-link" data-view="performers">
-                    <span class="nav-link-icon">⚡</span>
-                    <span class="nav-link-text">Top xGI</span>
-                </button>
-                <button class="nav-link" data-view="rising">
-                    <span class="nav-link-icon">🌟</span>
-                    <span class="nav-link-text">Rising</span>
-                </button>
-                <button class="nav-link" data-view="gems">
-                    <span class="nav-link-icon">💎</span>
-                    <span class="nav-link-text">Hidden Gems</span>
-                </button>
-                <button class="nav-link" data-view="bargains">
-                    <span class="nav-link-icon">⏰</span>
-                    <span class="nav-link-text">Bargains</span>
-                </button>
-                <button class="nav-link" data-view="rumors">
-                    <span class="nav-link-icon">📰</span>
-                    <span class="nav-link-text">Rumors</span>
-                </button>
-                <button class="nav-link" data-view="watchlist">
-                    <span class="nav-link-icon">★</span>
-                    <span class="nav-link-text">Saved</span>
-                </button>
-            </div>
-            <!-- Search & Filter -->
-            <div class="search-filter-bar">
-                <div class="search-box">
-                    <span class="search-icon">🔍</span>
-                    <input type="text" id="player-search" placeholder="Search players..." class="search-input">
-                </div>
-                <button class="filter-toggle-btn" id="filter-toggle" title="Filters"
-                    onclick="if(window.App) App.toggleFilters(); return false;">
-                    <span>⚙️</span>
-                </button>
-            </div>
-            <div class="nav-actions">
-                <!-- Pro upgrade button -->
-            </div>
-        </nav>
-
-        <!-- Hero Section (Dashboard only) -->
-        <section id="hero" class="hero">
-            <div class="hero-content">
-                <h1 class="hero-title">Find Undervalued<br>Football Players</h1>
-                <p class="hero-subtitle">
-                    We analyze xG, xA, age, and league context to estimate fair value for players
-                    whose market value doesn't match their performance.
-                </p>
-                <div class="hero-stats">
-                    <div class="hero-stat">
-                        <span class="hero-stat-value">800+</span>
-                        <span class="hero-stat-label">Players Analyzed</span>
-                    </div>
-                    <div class="hero-stat">
-                        <span class="hero-stat-value">5</span>
-                        <span class="hero-stat-label">Leagues Covered</span>
-                    </div>
-                    <div class="hero-stat">
-                        <span class="hero-stat-value">Snapshot</span>
-                        <span class="hero-stat-label">Analysis</span>
-                    </div>
-                </div>
-                <p class="hero-disclaimer" style="color:#94a3b8;font-size:0.75rem;margin-top:0.75rem;">Data freshness
-                    depends on the last update. Fair values are algorithmic estimates.</p>
-            </div>
-        </section>
-
-        <!-- Main Content Area -->
-        <main class="main">
-            <!-- Undervalued (Dashboard) View -->
-            <section id="view-dashboard" class="view active">
-                <div class="section-intro">
-                    <h2>🎯 Most Undervalued Players</h2>
-                    <p>Players whose fair value exceeds their current market price, based on xG+xA output.</p>
+                <div class="global-search">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+                    <input id="global-search" type="search" placeholder="Search player, team or league" autocomplete="off" aria-label="Search players">
+                    <kbd>/</kbd>
                 </div>
 
-                <div class="players-list" id="undervalued-list">
-                    <!-- Populated by JS -->
+                <div class="topbar-actions">
+                    <button class="icon-button" id="data-health-button" type="button" title="Open data health">
+                        <svg viewBox="0 0 24 24"><path d="M4 18V9m5 9V5m5 13v-6m5 6V3"/></svg>
+                        <span class="health-dot"></span>
+                    </button>
+                    <button class="topbar-shortlist" type="button" data-view="shortlist">
+                        <span>Shortlist</span>
+                        <strong id="top-shortlist-count">0</strong>
+                    </button>
+                    <div class="user-avatar" title="Local workspace">NP</div>
                 </div>
+            </header>
 
-                <!-- Pro upgrade prompt moved to inline cards -->
-            </section>
-
-            <!-- Top Performers View -->
-            <section id="view-performers" class="view">
-                <div class="section-intro">
-                    <h2>⚡ Top xGI Performers</h2>
-                    <p>Highest xG + xA per 90 minutes this season. Pure output, regardless of price.</p>
-                </div>
-
-                <div class="players-list" id="performers-list">
-                    <!-- Populated by JS -->
-                </div>
-            </section>
-
-            <!-- Rising Stars View -->
-            <section id="view-rising" class="view">
-                <div class="section-intro">
-                    <h2>🌟 Rising Stars (U23)</h2>
-                    <p>Young players with elite underlying numbers. Tomorrow's stars at today's prices.</p>
-                </div>
-
-                <div class="players-list" id="rising-list">
-                    <!-- Populated by JS -->
-                </div>
-            </section>
-
-            <!-- Hidden Gems View -->
-            <section id="view-gems" class="view">
-                <div class="section-intro">
-                    <h2>💎 Hidden Gems</h2>
-                    <p>Overlooked talents from 25+ leagues - Championship, Eredivisie, Portugal, Brazil, Belgium, Turkey
-                        & more. Scout before the big clubs do.</p>
-                </div>
-
-                <div class="players-list" id="gems-list">
-                    <!-- Populated by JS -->
-                </div>
-            </section>
-
-            <!-- Bargains View (Expiring Contracts) -->
-            <section id="view-bargains" class="view">
-                <div class="section-intro">
-                    <h2>⏰ Contract Bargains</h2>
-                    <p>High-value players with expiring contracts (2025-2026). Free transfers or reduced fees incoming.
-                    </p>
-                </div>
-
-                <div class="players-list" id="bargains-list">
-                    <!-- Populated by JS -->
-                </div>
-            </section>
-
-            <!-- Transfer Rumors View -->
-            <section id="view-rumors" class="view">
-                <div class="section-intro">
-                    <h2>📰 Transfer Rumors</h2>
-                    <p>Latest transfer news and rumors from reliable sources. Freshness depends on the last update.</p>
-                </div>
-
-                <div class="rumors-list" id="rumors-list">
-                    <!-- Populated by JS -->
-                </div>
-            </section>
-
-            <!-- Watchlist View -->
-            <section id="view-watchlist" class="view">
-                <div class="section-intro">
-                    <h2>★ Your Watchlist</h2>
-                    <p>Players you're tracking. Data saved locally on your device.</p>
-                </div>
-
-                <div class="players-list" id="watchlist-list">
-                    <div class="empty-state">
-                        <span class="empty-state-icon">★</span>
-                        <h3>No saved players yet</h3>
-                        <p>Click the star on any player to add them here.</p>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <!-- Footer -->
-        <footer class="footer">
-            <div class="footer-content">
-                <div class="footer-brand">
-                    <span>🔭 ScoutLens</span>
-                    <span class="footer-tagline">Finding mispriced footballers</span>
-                </div>
-                <div class="footer-links">
-                    <a href="https://twitter.com/scoutlens" target="_blank" class="footer-link">Twitter</a>
-                    <span class="footer-divider">·</span>
-                    <a href="#" class="footer-link" id="methodology-link">Methodology</a>
-                    <span class="footer-divider">·</span>
-                    <a href="terms.html" class="footer-link">Terms</a>
-                    <span class="footer-divider">·</span>
-                    <a href="privacy.html" class="footer-link">Privacy</a>
-                    <span class="footer-divider">·</span>
-                    <span class="footer-text">Data: Football-Data.org</span>
-                </div>
-            </div>
-        </footer>
-
-        <!-- Player Detail Modal -->
-        <div class="modal" id="player-modal">
-            <div class="modal-backdrop"></div>
-            <div class="modal-content player-modal-content">
-                <button class="modal-close" id="modal-close">×</button>
-                <div class="player-modal-body" id="player-modal-body">
-                    <!-- Populated by JS -->
-                </div>
-            </div>
-        </div>
-
-        <!-- Newsletter Modal removed - mailing list feature deprecated -->
-
-        <!-- Methodology Modal -->
-        <div class="modal" id="methodology-modal">
-            <div class="modal-backdrop"></div>
-            <div class="modal-content methodology-modal-content">
-                <button class="modal-close" id="methodology-modal-close">×</button>
-                <div class="methodology-body">
-                    <h2>📊 How We Calculate Undervaluation</h2>
-
-                    <div class="methodology-disclaimer"
-                        style="background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.3);border-radius:8px;padding:1rem;margin-bottom:1.5rem;">
-                        <p style="color:#fbbf24;font-weight:600;margin:0;">⚠️ Important: "Fair Value" is an algorithmic
-                            estimate, not an official financial metric or market price. It is based on performance data
-                            and should be used for analysis purposes only.</p>
+            <main class="content" id="main-content">
+                <section class="view active" id="view-dashboard" data-view-panel="dashboard">
+                    <div class="page-heading dashboard-heading">
+                        <div>
+                            <div class="eyebrow"><span class="live-indicator"></span><span id="season-label">2024–25 snapshot</span></div>
+                            <h1>Recruitment command centre</h1>
+                            <p id="dashboard-subtitle">See the football market clearly. Build evidence-led shortlists without the spreadsheet sprawl.</p>
+                        </div>
+                        <div class="page-actions">
+                            <button class="button secondary" id="dashboard-import" type="button">
+                                <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4M5 14v5h14v-5"/></svg>
+                                Import CSV
+                            </button>
+                            <button class="button primary" id="new-shortlist-button" type="button" data-view="players">
+                                Explore players
+                                <span>→</span>
+                            </button>
+                        </div>
                     </div>
 
-                    <h3>The Formula</h3>
-                    <pre class="code-block">Fair Value Estimate = Base Value × Performance Ratio × Age Multiplier × League Multiplier
+                    <div class="data-notice" id="data-notice">
+                        <div class="notice-icon">
+                            <svg viewBox="0 0 24 24"><path d="M12 8v5m0 3.5v.5M10.3 4.9 3.2 17.2A2 2 0 0 0 5 20h14a2 2 0 0 0 1.8-2.8L13.7 4.9a2 2 0 0 0-3.4 0Z"/></svg>
+                        </div>
+                        <div>
+                            <strong id="notice-title">Snapshot data — verify before recruitment decisions</strong>
+                            <p id="notice-copy">This workspace is running on a dated football snapshot. Scorvia exposes the date and source so your team can judge confidence.</p>
+                        </div>
+                        <button type="button" data-view="data">Review sources <span>→</span></button>
+                    </div>
 
-Undervaluation % = (Fair Value Estimate - Market Value) / Market Value × 100</pre>
+                    <div class="kpi-grid">
+                        <article class="kpi-card">
+                            <div class="kpi-top"><span>Indexed players</span><span class="delta neutral">Current sport</span></div>
+                            <strong id="kpi-players">0</strong>
+                            <div class="kpi-footer"><span class="mini-bars bars-one"></span><span id="kpi-players-detail">Across all datasets</span></div>
+                        </article>
+                        <article class="kpi-card">
+                            <div class="kpi-top"><span>Competitions</span><span class="delta positive">Coverage</span></div>
+                            <strong id="kpi-leagues">0</strong>
+                            <div class="kpi-footer"><span class="mini-bars bars-two"></span><span id="kpi-leagues-detail">Regions represented</span></div>
+                        </article>
+                        <article class="kpi-card">
+                            <div class="kpi-top"><span>Priority signals</span><span class="delta positive">Score ≥ 85</span></div>
+                            <strong id="kpi-priority">0</strong>
+                            <div class="kpi-footer"><span class="mini-bars bars-three"></span><span>Ready for analyst review</span></div>
+                        </article>
+                        <article class="kpi-card accent-card">
+                            <div class="kpi-top"><span>Your shortlist</span><span class="delta dark">Local</span></div>
+                            <strong id="kpi-shortlist">0</strong>
+                            <div class="kpi-footer"><span class="mini-bars bars-four"></span><button type="button" data-view="shortlist">Open recruitment board →</button></div>
+                        </article>
+                    </div>
 
-                    <h3>Performance Ratio</h3>
-                    <p>We use <strong>xG + xA per 90 minutes</strong> (expected goals + expected assists) compared to
-                        position averages:</p>
-                    <ul>
-                        <li>Forwards: 0.55 xGI/90 average</li>
-                        <li>Midfielders: 0.35 xGI/90 average</li>
-                        <li>Defenders: 0.15 xGI/90 average</li>
-                    </ul>
+                    <div class="dashboard-grid">
+                        <article class="panel priority-panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <span class="panel-kicker">Model output</span>
+                                    <h2>Priority recruitment board</h2>
+                                </div>
+                                <button class="text-button" type="button" data-view="players">View database <span>→</span></button>
+                            </div>
+                            <div class="priority-list" id="priority-list"></div>
+                        </article>
 
-                    <h3>Age Curve</h3>
-                    <p>Player value peaks at 24-26. We apply multipliers:</p>
-                    <ul>
-                        <li>17-20: 1.4x (potential premium)</li>
-                        <li>21-24: 1.3x (peak value)</li>
-                        <li>25-28: 1.0x (prime years)</li>
-                        <li>29-32: 0.7x (decline)</li>
-                        <li>33+: 0.4x (veteran)</li>
-                    </ul>
+                        <article class="panel coverage-panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <span class="panel-kicker">Portfolio</span>
+                                    <h2>League coverage</h2>
+                                </div>
+                                <button class="icon-button subtle" type="button" data-view="data" aria-label="Open coverage details">
+                                    <svg viewBox="0 0 24 24"><path d="M12 5v.01M12 12v.01M12 19v.01"/></svg>
+                                </button>
+                            </div>
+                            <div class="coverage-chart-wrap">
+                                <div class="donut" id="coverage-donut"><div><strong id="donut-total">0</strong><span>players</span></div></div>
+                                <div class="coverage-legend" id="coverage-legend"></div>
+                            </div>
+                            <div class="coverage-footer">
+                                <span>Source confidence</span>
+                                <strong id="coverage-confidence">Snapshot</strong>
+                            </div>
+                        </article>
+                    </div>
 
-                    <h3>League Multipliers</h3>
-                    <ul>
-                        <li>Premier League: 2.0x</li>
-                        <li>La Liga: 1.4x</li>
-                        <li>Bundesliga: 1.3x</li>
-                        <li>Serie A: 1.2x</li>
-                        <li>Ligue 1: 1.1x</li>
-                    </ul>
+                    <div class="signal-grid" id="signal-grid"></div>
+                </section>
 
-                    <h3>Data Sources & Freshness</h3>
-                    <p><strong>xG/xA:</strong> Sourced from Understat. Data is updated via manual script execution.</p>
-                    <p><strong>Market Values:</strong> Algorithmic estimates based on performance data and league
-                        context.</p>
-                    <p style="color:#f87171;margin-top:0.5rem;"><strong>⏱️ Data Freshness:</strong> Check the timestamp
-                        shown in the app header. Data reflects the last time the update script was run.</p>
+                <section class="view" id="view-players" data-view-panel="players">
+                    <div class="page-heading">
+                        <div>
+                            <div class="eyebrow">SCOUTING DIRECTORY</div>
+                            <h1>Player database</h1>
+                            <p id="database-subtitle">Filter football profiles by league, position, age and recruitment score.</p>
+                        </div>
+                        <div class="page-actions">
+                            <button class="button secondary" id="players-export" type="button">
+                                <svg viewBox="0 0 24 24"><path d="M12 4v12m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
+                                Export view
+                            </button>
+                            <button class="button primary" id="players-import" type="button">Import players</button>
+                        </div>
+                    </div>
 
-                    <h3>Limitations</h3>
-                    <ul>
-                        <li>Fair Values are estimates, not official valuations</li>
-                        <li>No injury history factored in</li>
-                        <li>Contract length not included</li>
-                        <li>Defensive metrics limited</li>
-                        <li>Sample size varies by minutes played</li>
-                        <li>Data freshness depends on manual script updates</li>
-                    </ul>
-                </div>
-            </div>
+                    <div class="filters-panel">
+                        <div class="filter-search">
+                            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+                            <input id="table-search" type="search" placeholder="Search this database" aria-label="Search current database">
+                        </div>
+                        <label class="select-field">
+                            <span class="sr-only">League</span>
+                            <select id="league-filter"><option value="">All competitions</option></select>
+                        </label>
+                        <label class="select-field">
+                            <span class="sr-only">Position</span>
+                            <select id="position-filter"><option value="">All positions</option></select>
+                        </label>
+                        <label class="select-field">
+                            <span class="sr-only">Age band</span>
+                            <select id="age-filter">
+                                <option value="">All ages</option>
+                                <option value="u21">Under 21</option>
+                                <option value="u23">Under 23</option>
+                                <option value="prime">Prime (24–28)</option>
+                                <option value="veteran">29+</option>
+                            </select>
+                        </label>
+                        <label class="select-field sort-field">
+                            <span class="sr-only">Sort players</span>
+                            <select id="sort-filter">
+                                <option value="score">Recruitment score</option>
+                                <option value="potential">Potential</option>
+                                <option value="readiness">Readiness</option>
+                                <option value="age">Age: youngest</option>
+                                <option value="name">Name: A–Z</option>
+                            </select>
+                        </label>
+                        <button class="filter-reset" id="filter-reset" type="button">Reset</button>
+                    </div>
+
+                    <div class="database-meta">
+                        <div><strong id="result-count">0 players</strong><span id="filter-summary">All competitions · All positions</span></div>
+                        <div class="view-density" role="group" aria-label="Table density">
+                            <button type="button" class="active" data-density="comfortable" title="Comfortable rows">
+                                <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                            </button>
+                            <button type="button" data-density="compact" title="Compact rows">
+                                <svg viewBox="0 0 24 24"><path d="M4 5h16M4 9.7h16M4 14.3h16M4 19h16"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-shell">
+                        <div class="player-table" role="table" aria-label="Scouting player database">
+                            <div class="table-row table-head" role="row" id="table-head"></div>
+                            <div id="player-table-body"></div>
+                        </div>
+                        <div class="table-empty hidden" id="table-empty">
+                            <div class="empty-icon">⌁</div>
+                            <h3>No players match this search</h3>
+                            <p>Clear one or more filters to widen the recruitment pool.</p>
+                            <button type="button" class="button secondary" id="empty-reset">Reset filters</button>
+                        </div>
+                        <div class="table-footer">
+                            <span id="table-range">Showing 0 players</span>
+                            <div class="pagination" id="pagination"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="view" id="view-shortlist" data-view-panel="shortlist">
+                    <div class="page-heading">
+                        <div>
+                            <div class="eyebrow">RECRUITMENT BOARD</div>
+                            <h1>Shortlist</h1>
+                            <p>Keep decision context with every player. Saved locally on this device—no account or subscription required.</p>
+                        </div>
+                        <div class="page-actions">
+                            <button class="button secondary" id="shortlist-export" type="button">Export shortlist</button>
+                            <button class="button primary" type="button" data-view="players">Add players</button>
+                        </div>
+                    </div>
+                    <div class="board-summary" id="board-summary"></div>
+                    <div class="shortlist-board" id="shortlist-board"></div>
+                </section>
+
+                <section class="view" id="view-compare" data-view-panel="compare">
+                    <div class="page-heading">
+                        <div>
+                            <div class="eyebrow">SIDE-BY-SIDE REVIEW</div>
+                            <h1>Player comparison</h1>
+                            <p id="compare-subtitle">Compare up to three profiles with sport-specific metrics and decision scores.</p>
+                        </div>
+                        <button class="button secondary" id="clear-compare" type="button">Clear comparison</button>
+                    </div>
+                    <div class="compare-workspace" id="compare-workspace"></div>
+                </section>
+
+                <section class="view" id="view-data" data-view-panel="data">
+                    <div class="page-heading">
+                        <div>
+                            <div class="eyebrow">DATA OPERATIONS</div>
+                            <h1>Data hub</h1>
+                            <p>Understand what is in the model, where it came from, and how fresh it is. Bring your own CSV at zero platform cost.</p>
+                        </div>
+                        <button class="button primary" id="data-import" type="button">Import CSV</button>
+                    </div>
+
+                    <div class="data-health-grid" id="data-health-grid"></div>
+
+                    <div class="data-layout">
+                        <article class="panel import-panel">
+                            <div class="panel-heading">
+                                <div><span class="panel-kicker">No paid provider required</span><h2>Bring your scouting data</h2></div>
+                            </div>
+                            <button class="dropzone" id="csv-dropzone" type="button">
+                                <span class="dropzone-icon">
+                                    <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4M5 14v5h14v-5"/></svg>
+                                </span>
+                                <strong>Drop a CSV here or choose a file</strong>
+                                <span>Imported records stay in this browser. Nothing is uploaded.</span>
+                            </button>
+                            <div class="schema-box">
+                                <div><strong>Universal required fields</strong><button type="button" id="download-template">Download template</button></div>
+                                <code>name, team, league, age, nationality, position, sport</code>
+                                <p>Optional sport metrics are detected automatically. Unknown fields are preserved for later export.</p>
+                            </div>
+                        </article>
+
+                        <article class="panel source-panel">
+                            <div class="panel-heading">
+                                <div><span class="panel-kicker">Active sources</span><h2>Coverage registry</h2></div>
+                            </div>
+                            <div id="source-registry"></div>
+                            <div class="source-note">
+                                <svg viewBox="0 0 24 24"><path d="M12 8v4m0 4h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/></svg>
+                                <p>Scorvia does not imply that demo or estimated metrics are official. Verify rights, licensing and freshness before professional use.</p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <article class="panel methodology-panel">
+                        <div class="panel-heading">
+                            <div><span class="panel-kicker">Transparent by design</span><h2>How the recruitment score works</h2></div>
+                        </div>
+                        <div class="method-steps">
+                            <div><span>01</span><strong>Normalize</strong><p>Sport-specific performance metrics are mapped to a common 0–100 evaluation range.</p></div>
+                            <div><span>02</span><strong>Contextualize</strong><p>Age, competition, role, sample size and data confidence frame each recommendation.</p></div>
+                            <div><span>03</span><strong>Review</strong><p>Scorvia surfaces candidates; scouts add notes, film, medical and character context.</p></div>
+                            <div><span>04</span><strong>Decide</strong><p>Shortlists and comparisons support decisions—they never replace professional judgment.</p></div>
+                        </div>
+                    </article>
+                </section>
+            </main>
         </div>
     </div>
 
-    <script src="data/player_data.js?v=2"></script>
-    <script src="app.js?v=2"></script>
-    <script>
-        window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-    </script>
-    <script defer src="/_vercel/insights/script.js"></script>
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <aside class="player-drawer" id="player-drawer" aria-hidden="true" aria-label="Player profile">
+        <div class="drawer-header">
+            <span>Player intelligence</span>
+            <button type="button" id="drawer-close" aria-label="Close player profile">×</button>
+        </div>
+        <div id="drawer-content"></div>
+    </aside>
+
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+    <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+
+    <script src="data/player_data.js?v=5"></script>
+    <script src="data/basketball_data.js?v=5"></script>
+    <script src="app.js?v=5"></script>
 </body>
 
 </html>

@@ -1,5 +1,5 @@
 @echo off
-echo 🔭 Starting ScoutLens...
+echo Starting Scorvia...
 echo.
 
 where python >nul 2>&1
@@ -26,4 +26,3 @@ if %ERRORLEVEL% EQU 0 (
         pause
     )
 )
-

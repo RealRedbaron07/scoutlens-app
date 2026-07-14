@@ -13,7 +13,7 @@ PayPal.me links show your personal username, which may not be professional or an
    - For Monthly: Choose "Subscription" (recurring)
    - For Annual: Choose "Subscription" (recurring)
 4. **Configure**:
-   - **Button Name**: "ScoutLens Pro Monthly" / "ScoutLens Pro Annual"
+   - **Button Name**: "Scorvia Pro Monthly" / "Scorvia Pro Annual"
    - **Price**: $9.99 / $79.00
    - **Billing Cycle**: Monthly / Yearly
    - **Currency**: USD
@@ -49,11 +49,11 @@ If you prefer PayPal.me links:
 
 2. **Set Business Display Name**:
    - Settings → Business Information
-   - Change "Business Display Name" to "ScoutLens Pro"
+   - Change "Business Display Name" to "Scorvia Pro"
 
 3. **Update Link**:
    ```javascript
-   const PAYPAL_BUSINESS_NAME = 'ScoutLensPro';
+   const PAYPAL_BUSINESS_NAME = 'ScorviaPro';
    const PAYPAL_MONTHLY_ME = `https://paypal.me/${PAYPAL_BUSINESS_NAME}/9.99`;
    ```
 

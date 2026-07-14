@@ -6,7 +6,7 @@ I built a tool to find undervalued football players using Transfermarkt + xG dat
 BODY:
 Hey r/soccer,
 
-I've been working on ScoutLens - a tool that combines real Transfermarkt market values with xG/xA analytics to identify undervalued players.
+I've been working on Scorvia - a tool that combines real Transfermarkt market values with xG/xA analytics to identify undervalued players.
 
 **How it works:**
 - Uses actual Transfermarkt values (not estimates)

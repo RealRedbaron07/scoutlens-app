@@ -23,10 +23,10 @@ You have **2 options** - choose one:
 ### Step 2: Update app.js
 Open `app.js` and find line **1521**:
 ```javascript
-const PAYPAL_BUSINESS_NAME = 'ScoutLensPro';
+const PAYPAL_BUSINESS_NAME = 'ScorviaPro';
 ```
 
-**Replace `'ScoutLensPro'` with your actual PayPal username:**
+**Replace `'ScorviaPro'` with your actual PayPal username:**
 ```javascript
 const PAYPAL_BUSINESS_NAME = 'your-actual-paypal-username';
 ```
@@ -54,13 +54,13 @@ const PAYPAL_BUSINESS_NAME = 'johnsmith';
 2. Click **Tools** → **PayPal Buttons**
 3. **Create Monthly Button:**
    - Type: **Subscription**
-   - Name: `ScoutLens Pro Monthly`
+   - Name: `Scorvia Pro Monthly`
    - Price: `9.99`
    - Billing: **Monthly**
    - Copy the `hosted_button_id` (looks like `ABC123XYZ`)
 4. **Create Annual Button:**
    - Type: **Subscription**
-   - Name: `ScoutLens Pro Annual`
+   - Name: `Scorvia Pro Annual`
    - Price: `72.00`
    - Billing: **Yearly**
    - Copy the `hosted_button_id`

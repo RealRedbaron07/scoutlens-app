@@ -1,4 +1,4 @@
-# ScoutLens Comprehensive UI/UX Analysis & Implementation Report
+# Scorvia Comprehensive UI/UX Analysis & Implementation Report
 
 ## Executive Summary
 
@@ -27,7 +27,7 @@ This document provides a complete analysis of all 6 requested improvements, with
 ```
 Mobile (< 768px):
 ┌─────────────────────┐
-│ 🔭 ScoutLens    ☰   │ ← Hamburger
+│ 🔭 Scorvia    ☰   │ ← Hamburger
 ├─────────────────────┤
 │ [Search]      [⚙️]  │
 └─────────────────────┘
@@ -216,8 +216,8 @@ Team Name • Ekstraklasa T3 ← Tier badge
 #### Alternative: PayPal Business Account
 If buttons unavailable:
 1. Convert to Business Account (free)
-2. Set Business Name: "ScoutLens Pro"
-3. Use: `https://paypal.me/ScoutLensPro/9.99`
+2. Set Business Name: "Scorvia Pro"
+3. Use: `https://paypal.me/ScorviaPro/9.99`
 
 ### Status:
 - ✅ Code ready

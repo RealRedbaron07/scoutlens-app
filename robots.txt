@@ -1,10 +1,5 @@
-# ScoutLens - Football Scouting Tool
+# Scorvia — multi-sport recruitment intelligence
 User-agent: *
 Allow: /
 
-# Sitemap
 Sitemap: https://scoutlens-app.vercel.app/sitemap.xml
-
-# Crawl-delay (be nice to search engines)
-Crawl-delay: 1
-

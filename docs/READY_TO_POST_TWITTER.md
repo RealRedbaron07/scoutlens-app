@@ -7,7 +7,7 @@
 ## 📌 PIN THIS: Introduction Tweet
 
 ```
-🔭 Introducing ScoutLens
+🔭 Introducing Scorvia
 
 I built a tool to find undervalued football players using real Transfermarkt values + xG data.
 
@@ -199,7 +199,7 @@ Full analysis: scoutlens-app.vercel.app
 ```
 🧵 Is [Player A] worth €100M?
 
-Let's compare with ScoutLens data:
+Let's compare with Scorvia data:
 
 [Player A] vs [Player B] vs [Player C]
 
@@ -310,7 +310,7 @@ Perfect for your wildcard? scoutlens-app.vercel.app
 
 1. **Reply to Big Accounts:**
    - Find transfer rumor tweets
-   - Reply with ScoutLens data
+   - Reply with Scorvia data
    - Gets visibility in replies
 
 2. **Quote Tweet Pundits:**

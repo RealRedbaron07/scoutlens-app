@@ -3,7 +3,7 @@
 Market Value: €[VALUE]M
 xG suggests: €[HIGHER_VALUE]M
 
-Data from @ScoutLensHQ
+Data from @ScorviaHQ
 [YOUR_APP_URL]
 
 ---

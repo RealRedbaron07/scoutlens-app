@@ -1,4 +1,4 @@
-# ✅ What's Next - ScoutLens Launch Guide
+# ✅ What's Next - Scorvia Launch Guide
 
 **Status:** 🎉 **READY TO LAUNCH!**
 
@@ -8,7 +8,7 @@
 
 **Overall Score: ⭐⭐⭐⭐ (4.5/5)**
 
-Your ScoutLens app is **production-ready**! Here's the breakdown:
+Your Scorvia app is **production-ready**! Here's the breakdown:
 
 - ✅ **Code Quality:** 4/5 - All critical issues fixed
 - ✅ **User Experience:** 5/5 - Professional-grade UI
@@ -64,7 +64,7 @@ Your ScoutLens app is **production-ready**! Here's the breakdown:
    - **Optional:** Add Google Analytics later if you need more detailed insights
 
 3. **Create Twitter Account** (10 min)
-   - Create `@ScoutLensHQ` or similar
+   - Create `@ScorviaHQ` or similar
    - Set bio: "🔭 Finding mispriced footballers with xG data. Free weekly analysis. Try it: [YOUR_URL]"
    - Add header image (screenshot)
 
@@ -89,7 +89,7 @@ Your ScoutLens app is **production-ready**! Here's the breakdown:
 
 7. **Set Up Newsletter** (15 min)
    - Sign up at [beehiiv.com](https://beehiiv.com)
-   - Create "ScoutLens Weekly"
+   - Create "Scorvia Weekly"
    - Get embed code (we'll add later)
 
 8. **Update Progress Tracker** (5 min)
@@ -109,7 +109,7 @@ Your ScoutLens app is **production-ready**! Here's the breakdown:
 - Reply to 5-10 football analytics tweets
 
 ### Afternoon (12-2 PM UK) - 10 min:
-- Reply to transfer rumors with ScoutLens data
+- Reply to transfer rumors with Scorvia data
 - Quote tweet pundits with "The data says..."
 
 ### Evening (6-8 PM UK) - 15 min:

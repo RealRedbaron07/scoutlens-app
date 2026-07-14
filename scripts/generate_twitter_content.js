@@ -176,7 +176,7 @@ function getReason2(player) {
 
 // Generate introduction tweet
 function generateIntro() {
-    return `🔭 Introducing ScoutLens
+    return `🔭 Introducing Scorvia
 
 I built a tool to find undervalued football players using real Transfermarkt values + xG data.
 

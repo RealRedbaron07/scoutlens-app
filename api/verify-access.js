@@ -1,5 +1,5 @@
 /**
- * ScoutLens - Pro Access Verification API
+ * Scorvia - legacy access verification API (not used by the free workspace)
  * 
  * SIMPLE MODE (Current): No database required
  * - Returns verification info based on configuration

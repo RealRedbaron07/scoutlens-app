@@ -35,7 +35,7 @@ Add this to your HTML temporarily for testing.
 
 ### To Connect to Beehiiv:
 1. Sign up at [beehiiv.com](https://beehiiv.com)
-2. Create publication: "ScoutLens Weekly"
+2. Create publication: "Scorvia Weekly"
 3. Get your form endpoint URL
 4. Update `app.js` line ~1738 in `handleEmailSubmit()` function
 5. Replace the local storage with actual API call

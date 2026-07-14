@@ -33,7 +33,7 @@
 
 ### 3. Create Twitter Account (10 min)
 - [ ] Go to [twitter.com](https://twitter.com) or [x.com](https://x.com)
-- [ ] Create: `@ScoutLensHQ` or `@ScoutLensApp`
+- [ ] Create: `@ScorviaHQ` or `@ScorviaApp`
 - [ ] Set bio: "🔭 Finding mispriced footballers with xG data. Free weekly analysis. Try it: scoutlens-app.vercel.app"
 - [ ] Add header image (screenshot of your app)
 - [ ] Copy-paste introduction tweet from `content/twitter_intro.txt`
@@ -51,7 +51,7 @@
 
 ### Monday
 - [ ] Post Twitter thread (from `content/twitter_thread.txt`)
-- [ ] Reply to 5-10 transfer rumor tweets with ScoutLens data
+- [ ] Reply to 5-10 transfer rumor tweets with Scorvia data
 - [ ] Engage with comments on your Reddit post
 
 ### Tuesday
@@ -120,7 +120,7 @@
 
 ### Newsletter (15 min)
 1. Sign up at [beehiiv.com](https://beehiiv.com) (free)
-2. Create publication: "ScoutLens Weekly"
+2. Create publication: "Scorvia Weekly"
 3. Get embed code
 4. Add to your app (we can help with this)
 

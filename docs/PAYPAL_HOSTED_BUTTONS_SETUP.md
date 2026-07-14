@@ -20,7 +20,7 @@ PayPal Hosted Buttons are **completely anonymous** - no personal name, no busine
 
 2. **Configure Monthly Button**:
    - **Button Type**: Select **"Subscription"** (important - for recurring payments)
-   - **Button Name**: `ScoutLens Pro Monthly`
+   - **Button Name**: `Scorvia Pro Monthly`
    - **Price**: `9.99`
    - **Currency**: `USD` (or your currency)
    - **Billing Cycle**: Select **"Monthly"**
@@ -38,7 +38,7 @@ PayPal Hosted Buttons are **completely anonymous** - no personal name, no busine
 1. **Create Another Button**:
    - Click **Create new button** again
    - **Button Type**: **"Subscription"**
-   - **Button Name**: `ScoutLens Pro Annual`
+   - **Button Name**: `Scorvia Pro Annual`
    - **Price**: `79.00`
    - **Currency**: `USD`
    - **Billing Cycle**: Select **"Yearly"** or **"Annually"**

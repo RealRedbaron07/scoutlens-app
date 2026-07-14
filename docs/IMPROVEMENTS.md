@@ -1,7 +1,7 @@
-# ScoutLens UI/UX Improvement Plan
+# Scorvia UI/UX Improvement Plan
 
 ## Executive Summary
-This document outlines comprehensive improvements to the ScoutLens application, addressing mobile experience, PC modernization, lower league integration, payment anonymity, rumor management, and modern standards compatibility.
+This document outlines comprehensive improvements to the Scorvia application, addressing mobile experience, PC modernization, lower league integration, payment anonymity, rumor management, and modern standards compatibility.
 
 ---
 
@@ -141,7 +141,7 @@ League Tiers:
 
 #### 4.2 Alternative: PayPal Business Account
 - **Business Profile**: Professional appearance
-- **Custom Branding**: ScoutLens logo
+- **Custom Branding**: Scorvia logo
 - **Privacy**: Hide personal info
 
 #### 4.3 Implementation

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ScoutLens - Football-Data.org Fetcher
+Scorvia - Football-Data.org Fetcher
 FREE current-season data (2024-25)
 
 Get your FREE API key:
@@ -330,7 +330,7 @@ def main():
         print("  python3 fetch_footballdata.py --api-key YOUR_KEY")
         return
     
-    print("🔭 ScoutLens - Football-Data.org Fetcher")
+    print("Scorvia - Football-Data.org Fetcher")
     print("=" * 50)
     print("📅 Current 2024-25 Season (FREE!)")
     print()
@@ -359,4 +359,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-

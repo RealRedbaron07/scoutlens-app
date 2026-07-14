@@ -12,7 +12,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const require = createRequire(import.meta.url);
 
-console.log('🔭 ScoutLens Auto-Setup\n');
+console.log('🔭 Scorvia Auto-Setup\n');
 
 // Step 1: Generate all content
 console.log('📝 Step 1: Generating content...');
