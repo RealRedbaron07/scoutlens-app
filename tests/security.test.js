@@ -1,5 +1,5 @@
 /**
- * ScoutLens - Security Tests
+ * Scorvia - Security Tests
  * 
  * Tests for Pro access verification logic
  * Run with: npm test
@@ -282,4 +282,4 @@ describe('XSS Prevention', () => {
     });
 });
 
-console.log('🧪 Running ScoutLens Security Tests...\n');
+console.log('🧪 Running Scorvia Security Tests...\n');

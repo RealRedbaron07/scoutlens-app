@@ -25,7 +25,7 @@
 
 ### 3. Create Twitter Account (10 min)
 - [ ] Go to [twitter.com](https://twitter.com)
-- [ ] Create account: `@ScoutLensHQ` or `@ScoutLensApp`
+- [ ] Create account: `@ScorviaHQ` or `@ScorviaApp`
 - [ ] Set bio: "🔭 Finding mispriced footballers with xG data. Free weekly analysis. Try it: [YOUR_URL]"
 - [ ] Add header image (screenshot of your app)
 - [ ] Add profile picture (🔭 emoji or logo)
@@ -33,7 +33,7 @@
 
 ### 4. Create Reddit Account (5 min)
 - [ ] Go to [reddit.com](https://reddit.com)
-- [ ] Create account: `ScoutLensHQ` or similar
+- [ ] Create account: `ScorviaHQ` or similar
 - [ ] Verify email
 - [ ] Join r/soccer, r/fantasypl, r/footballmanagergames
 - [ ] **Write your Reddit username here:** u/_________________________
@@ -41,7 +41,7 @@
 ### 5. Set Up Newsletter (15 min)
 - [ ] Go to [beehiiv.com](https://beehiiv.com)
 - [ ] Sign up (free)
-- [ ] Create publication: "ScoutLens Weekly"
+- [ ] Create publication: "Scorvia Weekly"
 - [ ] Get embed code
 - [ ] Add to your app (we'll do this later)
 - [ ] **Write your Beehiiv URL here:** _________________________
@@ -117,7 +117,7 @@
 - [ ] Reply to 5-10 football analytics tweets
 
 ### Afternoon (12-2 PM UK):
-- [ ] Reply to transfer rumors with ScoutLens data
+- [ ] Reply to transfer rumors with Scorvia data
 - [ ] Quote tweet pundits with "The data says..."
 
 ### Evening (6-8 PM UK):
@@ -143,7 +143,7 @@
 
 ## 🎉 YOU'RE LIVE!
 
-Congratulations! You've launched ScoutLens. Now it's time to:
+Congratulations! You've launched Scorvia. Now it's time to:
 
 1. **Engage** - Reply to every comment and DM
 2. **Be Consistent** - Post daily, even if just one tweet

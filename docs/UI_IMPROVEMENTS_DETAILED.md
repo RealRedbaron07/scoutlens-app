@@ -1,4 +1,4 @@
-# ScoutLens UI/UX Detailed Analysis & Implementation
+# Scorvia UI/UX Detailed Analysis & Implementation
 
 ## Status: ✅ Most Improvements Already Implemented
 
@@ -23,7 +23,7 @@ This document provides a comprehensive analysis with visual specifications and a
 **Visual Specification**:
 ```
 ┌─────────────────────────┐
-│ 🔭 ScoutLens      ☰    │ ← Hamburger icon
+│ 🔭 Scorvia      ☰    │ ← Hamburger icon
 ├─────────────────────────┤
 │ [Search Bar]      [⚙️] │
 ├─────────────────────────┤
@@ -200,8 +200,8 @@ Tier 1: 150 | Tier 2: 100 | Tier 3: 50
 ### Alternative: PayPal Business Account
 If buttons don't work:
 1. Convert to Business Account (free)
-2. Set Business Name: "ScoutLens Pro"
-3. Use: `https://paypal.me/ScoutLensPro/9.99`
+2. Set Business Name: "Scorvia Pro"
+3. Use: `https://paypal.me/ScorviaPro/9.99`
 
 ---
 

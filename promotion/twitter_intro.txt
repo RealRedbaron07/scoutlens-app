@@ -1,4 +1,4 @@
-🔭 Introducing ScoutLens
+🔭 Introducing Scorvia
 
 A free tool I built to find undervalued footballers using market value estimates + xG data.
 

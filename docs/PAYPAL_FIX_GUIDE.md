@@ -26,7 +26,7 @@
 
 3. **Create Monthly Subscription Button**
    - **Button Type**: Select "Subscription"
-   - **Button Name**: "ScoutLens Pro Monthly"
+   - **Button Name**: "Scorvia Pro Monthly"
    - **Price**: $9.99
    - **Billing Cycle**: Monthly
    - **Currency**: USD
@@ -35,7 +35,7 @@
 
 4. **Create Annual Subscription Button**
    - Repeat step 3 with:
-   - **Button Name**: "ScoutLens Pro Annual"
+   - **Button Name**: "Scorvia Pro Annual"
    - **Price**: $79.00
    - **Billing Cycle**: Yearly
    - **Copy the Hosted Button ID**
@@ -64,18 +64,18 @@
 2. **Set Business Display Name**
    - Settings → **Business Information**
    - Find: **Business Display Name**
-   - Change to: **"ScoutLens Pro"** (or any generic name)
+   - Change to: **"Scorvia Pro"** (or any generic name)
    - Save changes
 
 3. **Create PayPal.me Link**
    - Go to: https://www.paypal.com/myaccount/settings/paypalme
-   - Your link will be: `https://paypal.me/ScoutLensPro/9.99`
-   - (Replace "ScoutLensPro" with your chosen business name)
+   - Your link will be: `https://paypal.me/ScorviaPro/9.99`
+   - (Replace "ScorviaPro" with your chosen business name)
 
 4. **Update Code**
    - Open `app.js`
    - Find line ~1148
-   - Change `PAYPAL_BUSINESS_NAME = 'ScoutLensPro'` to match your business name
+   - Change `PAYPAL_BUSINESS_NAME = 'ScorviaPro'` to match your business name
    - Keep `USE_PAYPAL_BUTTONS = false`
 
 **Result**: ✅ Shows business name instead of personal name
@@ -117,7 +117,7 @@ If you want to hide your name RIGHT NOW:
 1. **Use PayPal.me with Generic Name**
    - Update `app.js` line ~1148:
    ```javascript
-   const PAYPAL_BUSINESS_NAME = 'ScoutLensPro'; // Generic name
+   const PAYPAL_BUSINESS_NAME = 'ScorviaPro'; // Generic name
    ```
 
 2. **Or Use Email Instead of Username**
@@ -142,7 +142,7 @@ After implementing your chosen solution:
 - [ ] Click monthly payment link
 - [ ] Verify redirect to PayPal
 - [ ] Check what name/info is displayed
-- [ ] Should show "ScoutLens Pro" or be anonymous
+- [ ] Should show "Scorvia Pro" or be anonymous
 
 ### 3. Complete Test Payment
 - [ ] Use PayPal Sandbox (test mode)
@@ -226,7 +226,7 @@ const USE_PAYPAL_BUTTONS = true; // Change to true
 ### For Option 2 (Business Account):
 ```javascript
 // Line ~1148
-const PAYPAL_BUSINESS_NAME = 'ScoutLensPro'; // Your business name
+const PAYPAL_BUSINESS_NAME = 'ScorviaPro'; // Your business name
 
 // Line ~1154
 const USE_PAYPAL_BUTTONS = false; // Keep false

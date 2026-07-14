@@ -37,7 +37,7 @@ Using market value estimates + xG data, here are the players clubs should be tar
    
    [SCREENSHOT]
 
-All data from @ScoutLensHQ
+All data from @ScorviaHQ
 Try it free: [YOUR_APP_URL]
 
 #FootballAnalytics #Scouting

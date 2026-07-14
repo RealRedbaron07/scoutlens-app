@@ -8,16 +8,16 @@ PayPal configuration is set up in app.js.
 1. **Go to PayPal**: https://www.paypal.com/myaccount/settings/paypalme
 2. **Change your PayPal.me username** to something generic:
    - Configured in app.js
-   - Change to: `ScoutLensPro` or `ScoutLensHQ` or `ScoutLensApp`
+   - Change to: `ScorviaPro` or `ScorviaHQ` or `ScorviaApp`
 3. **Update the code** (already done):
-   - Changed `PAYPAL_BUSINESS_NAME = 'ScoutLensPro'` in `app.js`
-4. **Test**: Your link will be `https://paypal.me/ScoutLensPro/9.99`
+   - Changed `PAYPAL_BUSINESS_NAME = 'ScorviaPro'` in `app.js`
+4. **Test**: Your link will be `https://paypal.me/ScorviaPro/9.99`
 
-**Note**: PayPal.me usernames must be unique. If `ScoutLensPro` is taken, try:
-- `ScoutLensHQ`
-- `ScoutLensApp`
-- `ScoutLens2024`
-- `ScoutLensPro2024`
+**Note**: PayPal.me usernames must be unique. If `ScorviaPro` is taken, try:
+- `ScorviaHQ`
+- `ScorviaApp`
+- `Scorvia2024`
+- `ScorviaPro2024`
 
 ---
 
@@ -29,7 +29,7 @@ This is completely anonymous - no name shows at all.
 1. **Go to PayPal**: https://www.paypal.com
 2. **Tools** → **PayPal Buttons**
 3. **Create Subscription Button**:
-   - Product name: "ScoutLens Pro Monthly"
+   - Product name: "Scorvia Pro Monthly"
    - Price: $9.99 USD
    - Billing: Recurring → Monthly
    - Click **Create Button**
@@ -63,12 +63,12 @@ Stripe Payment Links are completely anonymous and more professional.
 
 ## 🎯 Recommended: Do Solution 1 First (5 min)
 
-**Quickest fix**: Change your PayPal.me username to `ScoutLensPro` (or similar).
+**Quickest fix**: Change your PayPal.me username to `ScorviaPro` (or similar).
 
-The code is already updated to use `ScoutLensPro` as the business name.
+The code is already updated to use `ScorviaPro` as the business name.
 
 **After changing your PayPal.me username:**
-- Your payment links will show `ScoutLensPro` instead of your personal name
+- Your payment links will show `ScorviaPro` instead of your personal name
 - No code changes needed (already done)
 - Works immediately
 

@@ -50,7 +50,7 @@ function generateRSoccerPost() {
         title: 'I built a tool to find undervalued football players using Transfermarkt + xG data',
         body: `Hey r/soccer,
 
-I've been working on ScoutLens - a tool that combines real Transfermarkt market values with xG/xA analytics to identify undervalued players.
+I've been working on Scorvia - a tool that combines real Transfermarkt market values with xG/xA analytics to identify undervalued players.
 
 **How it works:**
 - Uses actual Transfermarkt values (not estimates)
@@ -91,7 +91,7 @@ function generateRFantasyPLPost() {
         title: 'I built a tool to find undervalued FPL players using xG data',
         body: `Hey r/fantasypl,
 
-I built ScoutLens - a tool that finds undervalued players using Transfermarkt values + xG/xA analytics.
+I built Scorvia - a tool that finds undervalued players using Transfermarkt values + xG/xA analytics.
 
 **Why it's useful for FPL:**
 - Find hidden gems before price rises
@@ -121,7 +121,7 @@ function generateRFMPost() {
         title: 'I built a scouting tool for FM - finds undervalued players using real data',
         body: `Hey r/footballmanagergames,
 
-I built ScoutLens - a scouting tool that uses real Transfermarkt values + xG data to find undervalued players.
+I built Scorvia - a scouting tool that uses real Transfermarkt values + xG data to find undervalued players.
 
 **Why it's useful for FM:**
 - Find hidden gems before they're expensive

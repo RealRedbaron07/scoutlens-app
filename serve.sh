@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# ScoutLens - Quick Server Launcher
+# Scorvia - Quick Server Launcher
 # Run this script to start a local server
 
-echo "🔭 Starting ScoutLens..."
+echo "Starting Scorvia..."
 echo ""
 
 # Check for Python 3
@@ -33,4 +33,3 @@ else
     echo ""
     echo "Or just open index.html directly in your browser."
 fi
-

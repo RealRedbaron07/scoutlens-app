@@ -1,5 +1,5 @@
 -- ============================================
--- ScoutLens Database Schema for Supabase
+-- Scorvia Database Schema for Supabase
 -- ============================================
 -- Run this in Supabase SQL Editor: https://app.supabase.com/project/_/sql
 --

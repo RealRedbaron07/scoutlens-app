@@ -20,7 +20,7 @@ if (!fs.existsSync(OUTPUT_DIR)) {
 }
 
 // Twitter Introduction Post (PIN THIS)
-const twitterIntro = `🔭 Introducing ScoutLens
+const twitterIntro = `🔭 Introducing Scorvia
 
 A free tool I built to find undervalued footballers using real Transfermarkt values + xG data.
 
@@ -76,7 +76,7 @@ Using real Transfermarkt values + xG data, here are the players clubs should be 
    
    [SCREENSHOT]
 
-All data from @ScoutLensHQ
+All data from @ScorviaHQ
 Try it free: [YOUR_APP_URL]
 
 #FootballAnalytics #Scouting`;
@@ -88,7 +88,7 @@ const redditPostSoccer = `**Title:** I Built a Free Tool to Find Undervalued Foo
 
 Hey r/soccer,
 
-I've been working on a scouting tool called ScoutLens that uses real Transfermarkt values + xG data to find undervalued players. I thought you might find it interesting.
+I've been working on a scouting tool called Scorvia that uses real Transfermarkt values + xG data to find undervalued players. I thought you might find it interesting.
 
 **What it does:**
 - Tracks 300+ players across 25+ leagues
@@ -168,11 +168,11 @@ All data is free and updated daily. No signup required.
 What do you think? Any players I'm missing?`;
 
 // Email Newsletter Template
-const newsletterTemplate = `Subject: ScoutLens Weekly - Top 5 Undervalued Players This Week
+const newsletterTemplate = `Subject: Scorvia Weekly - Top 5 Undervalued Players This Week
 
 Hey [NAME],
 
-Welcome to ScoutLens Weekly! Here are the 5 most undervalued players this week:
+Welcome to Scorvia Weekly! Here are the 5 most undervalued players this week:
 
 1. **[PLAYER_NAME]** - [CLUB]
    Market Value: €[VALUE]M | Undervaluation: [X]%
@@ -199,11 +199,11 @@ Welcome to ScoutLens Weekly! Here are the 5 most undervalued players this week:
 - [RUMOR_2]
 - [RUMOR_3]
 
-**Try ScoutLens:** [YOUR_APP_URL]
+**Try Scorvia:** [YOUR_APP_URL]
 
 Thanks for reading!
 [YOUR_NAME]
-ScoutLens`;
+Scorvia`;
 
 // Daily Tweet Templates
 const dailyTweets = [
@@ -212,7 +212,7 @@ const dailyTweets = [
 Market Value: €[VALUE]M
 xG suggests: €[HIGHER_VALUE]M
 
-Data from @ScoutLensHQ
+Data from @ScorviaHQ
 [YOUR_APP_URL]`,
 
     `📊 The data says [CLUB] should sign [PLAYER_NAME].
@@ -273,7 +273,7 @@ Object.entries(files).forEach(([filename, content]) => {
 // Create README
 const readme = `# 🚀 Promotion Content
 
-This folder contains all the content you need to start promoting ScoutLens.
+This folder contains all the content you need to start promoting Scorvia.
 
 ## Files:
 

@@ -41,7 +41,7 @@ These require external accounts/services that I can't access:
 
 ### 2. Twitter Account (10 min)
 - Create account at [twitter.com](https://twitter.com) or [x.com](https://x.com)
-- Username: `@ScoutLensHQ` or `@ScoutLensApp`
+- Username: `@ScorviaHQ` or `@ScorviaApp`
 - Bio: "🔭 Finding mispriced footballers with xG data. Free weekly analysis. Try it: scoutlens-app.vercel.app"
 - Copy-paste introduction tweet from `content/twitter_intro.txt`
 - Pin it!
@@ -54,7 +54,7 @@ These require external accounts/services that I can't access:
 
 ### 4. Newsletter (15 min)
 - Sign up at [beehiiv.com](https://beehiiv.com) (free)
-- Create publication: "ScoutLens Weekly"
+- Create publication: "Scorvia Weekly"
 - Get embed code (we can add to app later)
 
 ---

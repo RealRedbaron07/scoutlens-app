@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ScoutLens Rumors Update Script
+Scorvia Rumors Update Script
 Manages rumors.json file: add, update, remove expired rumors
 """
 

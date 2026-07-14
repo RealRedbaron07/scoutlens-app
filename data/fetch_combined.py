@@ -727,7 +727,7 @@ def main():
         print("   Usage: python3 fetch_combined.py --api-key YOUR_KEY")
         sys.exit(1)
     
-    print("🔭 ScoutLens - Combined Data Fetcher")
+    print("Scorvia - Combined Data Fetcher")
     print("=" * 50)
     print(f"📅 {datetime.now().strftime('%Y-%m-%d %H:%M')}\n")
     
@@ -753,4 +753,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-

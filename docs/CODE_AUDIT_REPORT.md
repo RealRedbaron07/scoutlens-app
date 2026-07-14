@@ -1,4 +1,4 @@
-# Code Audit Report - ScoutLens Application
+# Code Audit Report - Scorvia Application
 
 **Date:** 2024-12-24  
 **Auditor:** Senior Software Engineer  

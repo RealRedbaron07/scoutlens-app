@@ -4,7 +4,7 @@
 
 Hey r/soccer,
 
-I've been working on a scouting tool called ScoutLens that uses market value estimates + xG data to find undervalued players. I thought you might find it interesting.
+I've been working on a scouting tool called Scorvia that uses market value estimates + xG data to find undervalued players. I thought you might find it interesting.
 
 **What it does:**
 - Tracks 300+ players across 25+ leagues

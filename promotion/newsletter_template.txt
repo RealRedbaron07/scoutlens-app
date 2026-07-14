@@ -1,8 +1,8 @@
-Subject: ScoutLens Weekly - Top 5 Undervalued Players This Week
+Subject: Scorvia Weekly - Top 5 Undervalued Players This Week
 
 Hey [NAME],
 
-Welcome to ScoutLens Weekly! Here are the 5 most undervalued players this week:
+Welcome to Scorvia Weekly! Here are the 5 most undervalued players this week:
 
 1. **[PLAYER_NAME]** - [CLUB]
    Market Value: €[VALUE]M | Undervaluation: [X]%
@@ -29,8 +29,8 @@ Welcome to ScoutLens Weekly! Here are the 5 most undervalued players this week:
 - [RUMOR_2]
 - [RUMOR_3]
 
-**Try ScoutLens:** [YOUR_APP_URL]
+**Try Scorvia:** [YOUR_APP_URL]
 
 Thanks for reading!
 [YOUR_NAME]
-ScoutLens
+Scorvia

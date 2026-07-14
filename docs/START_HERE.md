@@ -1,6 +1,6 @@
 # 🚀 START HERE - Your Launch Plan
 
-**Welcome! Follow these steps to launch ScoutLens.**
+**Welcome! Follow these steps to launch Scorvia.**
 
 ---
 
@@ -14,7 +14,7 @@
 5. Save and redeploy
 
 ### Step 2: Create Twitter Account (10 min)
-1. Create `@ScoutLensHQ` or `@ScoutLensApp`
+1. Create `@ScorviaHQ` or `@ScorviaApp`
 2. Set bio: "🔭 Finding mispriced footballers with xG data. Free weekly analysis. Try it: scoutlens-app.vercel.app"
 3. Add header image (screenshot of your app)
 4. Pin the introduction tweet (see `READY_TO_POST_TWITTER.md`)
@@ -30,7 +30,7 @@ Copy-paste from `READY_TO_POST_TWITTER.md` → "PIN THIS: Introduction Tweet"
 
 ### Step 5: Set Up Newsletter (15 min)
 1. Sign up for [Beehiiv](https://beehiiv.com) (free)
-2. Create publication: "ScoutLens Weekly"
+2. Create publication: "Scorvia Weekly"
 3. Get embed code (we'll add to app later)
 
 ---
@@ -62,7 +62,7 @@ I've created these guides for you:
 - Reply to 5-10 football analytics tweets
 
 ### Afternoon (12-2 PM UK):
-- Reply to transfer rumors with ScoutLens data
+- Reply to transfer rumors with Scorvia data
 - Quote tweet pundits with "The data says..."
 
 ### Evening (6-8 PM UK):

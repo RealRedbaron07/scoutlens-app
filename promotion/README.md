@@ -1,6 +1,6 @@
 # 🚀 Promotion Content
 
-This folder contains all the content you need to start promoting ScoutLens.
+This folder contains all the content you need to start promoting Scorvia.
 
 ## Files:
 

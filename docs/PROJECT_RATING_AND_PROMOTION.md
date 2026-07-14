@@ -1,4 +1,4 @@
-# 🎯 ScoutLens - Project Rating & Promotion Strategy
+# 🎯 Scorvia - Project Rating & Promotion Strategy
 
 **Date:** December 2024  
 **Status:** ✅ Production Ready  
@@ -173,7 +173,7 @@
 #### Day 1: Foundation
 - [ ] Deploy to Vercel/Netlify
 - [ ] Set up Google Analytics
-- [ ] Create Twitter account (@ScoutLensHQ)
+- [ ] Create Twitter account (@ScorviaHQ)
 - [ ] Create Reddit account
 - [ ] Set up email newsletter (Beehiiv)
 
@@ -223,7 +223,7 @@
    - Always provide value, not just links
 
 3. **Email Newsletter** (Long-term)
-   - Weekly "ScoutLens Weekly" email
+   - Weekly "Scorvia Weekly" email
    - Top 5 undervalued players
    - Transfer rumors roundup
    - Growth: 5 subscribers/week

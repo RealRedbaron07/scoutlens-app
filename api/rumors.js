@@ -1,5 +1,5 @@
 /**
- * ScoutLens - Transfer Rumors API
+ * Scorvia - legacy football transfer rumors API
  * Fetches live transfer rumors from free sources
  * Updates automatically - no manual data needed
  */
@@ -52,7 +52,7 @@ async function fetchTransferRumors() {
         try {
             const response = await fetch(source.url, {
                 headers: {
-                    'User-Agent': 'Mozilla/5.0 (compatible; ScoutLens/1.0)',
+                    'User-Agent': 'Mozilla/5.0 (compatible; Scorvia/2.0)',
                     'Accept': 'application/rss+xml, application/xml, text/xml'
                 },
                 // Add timeout

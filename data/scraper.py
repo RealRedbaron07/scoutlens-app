@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ScoutLens Data Pipeline
+Scorvia Data Pipeline
 Pulls player data from Understat (xG/xA) and FBref for lower leagues.
 
 Usage:
@@ -152,9 +152,9 @@ class UnderstatScraper:
             return []
         
         try:
-        # Decode the escaped JSON
-        json_str = json_str.encode().decode('unicode_escape')
-        players = json.loads(json_str)
+            # Decode the escaped JSON
+            json_str = json_str.encode().decode('unicode_escape')
+            players = json.loads(json_str)
         except (json.JSONDecodeError, UnicodeDecodeError) as e:
             print(f"  ⚠️ JSON decode error for {league_key}: {e}")
             return []
@@ -452,7 +452,7 @@ if (typeof module !== 'undefined') {{
 
 
 async def main():
-    parser = argparse.ArgumentParser(description='ScoutLens Data Pipeline')
+    parser = argparse.ArgumentParser(description='Scorvia Data Pipeline')
     parser.add_argument('--league', type=str, help='Specific league to fetch (e.g., EPL, Championship)')
     parser.add_argument('--tier', type=int, choices=[1, 2, 3, 4], help='Fetch specific tier only')
     parser.add_argument('--all-tiers', action='store_true', help='Fetch all tiers (takes longer)')
@@ -463,7 +463,7 @@ async def main():
     
     output_dir = Path(__file__).parent
     
-    print("🔭 ScoutLens Data Pipeline")
+    print("Scorvia Data Pipeline")
     print("=" * 50)
     
     raw_data = {}

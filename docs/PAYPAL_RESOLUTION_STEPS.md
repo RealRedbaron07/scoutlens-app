@@ -33,20 +33,20 @@
 2. **Set Business Display Name**:
    - Settings → Business Information
    - Find "Business Display Name"
-   - Change to: **"ScoutLensPro"**
+   - Change to: **"ScorviaPro"**
    - Save
 
 3. **Verify PayPal.me Link**:
    - Go to: https://www.paypal.com/myaccount/settings/paypalme
-   - Your link should be: `https://paypal.me/ScoutLensPro/9.99`
+   - Your link should be: `https://paypal.me/ScorviaPro/9.99`
    - (If different, update business name to match)
 
 4. **Update Code** (if needed):
    - Open `app.js` line ~1148
-   - Ensure: `const PAYPAL_BUSINESS_NAME = 'ScoutLensPro';`
+   - Ensure: `const PAYPAL_BUSINESS_NAME = 'ScorviaPro';`
    - Must match your PayPal business display name exactly
 
-**Result**: ✅ Shows "ScoutLensPro" instead of your name
+**Result**: ✅ Shows "ScorviaPro" instead of your name
 
 ---
 
@@ -60,7 +60,7 @@
 
 2. **Monthly Button**:
    - Type: **Subscription**
-   - Name: "ScoutLens Pro Monthly"
+   - Name: "Scorvia Pro Monthly"
    - Price: **$9.99**
    - Billing: **Monthly**
    - Click **Create Button**
@@ -188,7 +188,7 @@
 
 **For Immediate Fix** (Today):
 1. ✅ Upgrade to Business Account (5 min)
-2. ✅ Set business name to "ScoutLensPro"
+2. ✅ Set business name to "ScorviaPro"
 3. ✅ Verify PayPal.me link
 4. ✅ Test on both mobile and PC
 

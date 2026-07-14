@@ -1,4 +1,4 @@
-# 🚀 ScoutLens Launch Checklist
+# 🚀 Scorvia Launch Checklist
 
 ## TODAY (Get Live)
 
@@ -10,7 +10,7 @@
 
 ### 2. Set Up Email Capture (15 min)
 - [ ] Create account at [beehiiv.com](https://beehiiv.com) (free)
-- [ ] Create a publication called "ScoutLens Weekly"
+- [ ] Create a publication called "Scorvia Weekly"
 - [ ] Get your subscribe form embed code
 - [ ] Update the email forms in `index.html` to submit to Beehiiv
 
@@ -23,7 +23,7 @@ Example Beehiiv integration:
 ```
 
 ### 3. Create Twitter Account (10 min)
-- [ ] Create `@ScoutLensHQ` or similar
+- [ ] Create `@ScorviaHQ` or similar
 - [ ] Profile: "Finding mispriced footballers with xG data. Free weekly analysis. 🔭"
 - [ ] Link to your deployed app
 - [ ] Post first thread (use template from `content/twitter_templates.md`)

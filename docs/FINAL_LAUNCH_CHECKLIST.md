@@ -68,7 +68,7 @@
 
 ### Step 3: Create Twitter Account (10 min)
 - [ ] Go to [twitter.com](https://twitter.com) or [x.com](https://x.com)
-- [ ] Create: `@ScoutLensHQ` or `@ScoutLensApp`
+- [ ] Create: `@ScorviaHQ` or `@ScorviaApp`
 - [ ] Set bio: "🔭 Finding mispriced footballers with xG data. Free weekly analysis. Try it: [YOUR_URL]"
 - [ ] Add header image (screenshot)
 - [ ] Add profile picture

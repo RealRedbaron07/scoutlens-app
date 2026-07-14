@@ -10,7 +10,7 @@ Your PayPal.me link is showing your personal name instead of a business name.
 1. **Go to PayPal**: https://www.paypal.com
 2. **Settings** → **Account Type** → **Upgrade to Business** (FREE)
 3. **Settings** → **Business Information** → **Business Display Name**
-4. **Change to**: `ScoutLensPro` (or any name you want)
+4. **Change to**: `ScorviaPro` (or any name you want)
 5. **Save**
 
 **Done!** Your PayPal.me link will now show the business name instead of your personal name.

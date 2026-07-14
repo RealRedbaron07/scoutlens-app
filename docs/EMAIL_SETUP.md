@@ -58,7 +58,7 @@ When you're ready to send actual emails to subscribers, you have 3 options:
 
 ### Option 1: Beehiiv (Recommended - Free)
 1. Sign up at [beehiiv.com](https://beehiiv.com)
-2. Create publication: "ScoutLens Weekly"
+2. Create publication: "Scorvia Weekly"
 3. Get your form API endpoint
 4. Update `api/subscribe.js` with your Beehiiv API key
 5. Export existing emails and import to Beehiiv

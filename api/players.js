@@ -1,4 +1,4 @@
-// ScoutLens API - Live Player Data with Accurate Transfermarkt Values
+// Scorvia legacy football API - optional live player endpoint
 // Fetches from football-data.org + comprehensive market values
 
 // BIG 5 LEAGUES

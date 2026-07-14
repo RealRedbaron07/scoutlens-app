@@ -9,8 +9,8 @@
 Your app is configured to use **PayPal.me** links, which work immediately with your personal PayPal account.
 
 **Current Configuration:**
-- Monthly: `https://paypal.me/ScoutLensPro/9.99`
-- Annual: `https://paypal.me/ScoutLensPro/72`
+- Monthly: `https://paypal.me/ScorviaPro/9.99`
+- Annual: `https://paypal.me/ScorviaPro/72`
 
 ---
 
@@ -25,10 +25,10 @@ Your app is configured to use **PayPal.me** links, which work immediately with y
 ### Step 2: Update app.js
 Open `app.js` and find line ~1521:
 ```javascript
-const PAYPAL_BUSINESS_NAME = 'ScoutLensPro';
+const PAYPAL_BUSINESS_NAME = 'ScorviaPro';
 ```
 
-Replace `'ScoutLensPro'` with your actual PayPal username:
+Replace `'ScorviaPro'` with your actual PayPal username:
 ```javascript
 const PAYPAL_BUSINESS_NAME = 'your-paypal-username'; // Your actual PayPal.me username
 ```
@@ -56,7 +56,7 @@ const PAYPAL_BUSINESS_NAME = 'johnsmith';
 2. Click **Tools** → **PayPal Buttons**
 3. Click **Create new button**
 4. **Button Type:** Select **"Subscription"** (important!)
-5. **Button Name:** `ScoutLens Pro Monthly`
+5. **Button Name:** `Scorvia Pro Monthly`
 6. **Price:** `9.99`
 7. **Currency:** `USD`
 8. **Billing Cycle:** Select **"Monthly"**
@@ -66,7 +66,7 @@ const PAYPAL_BUSINESS_NAME = 'johnsmith';
 ### Step 2: Create Annual Button
 1. Click **Create new button** again
 2. **Button Type:** **"Subscription"**
-3. **Button Name:** `ScoutLens Pro Annual`
+3. **Button Name:** `Scorvia Pro Annual`
 4. **Price:** `72.00`
 5. **Billing Cycle:** Select **"Yearly"** or **"Annually"**
 6. Click **Create Button**
@@ -122,7 +122,7 @@ let USE_PAYPAL_BUTTONS = true; // ✅ Enable hosted buttons
 1. Click "Upgrade to Pro" in your app
 2. Click a payment link
 3. Should redirect to PayPal with NO personal name
-4. Should show "ScoutLens Pro Monthly" or "ScoutLens Pro Annual"
+4. Should show "Scorvia Pro Monthly" or "Scorvia Pro Annual"
 
 ---
 

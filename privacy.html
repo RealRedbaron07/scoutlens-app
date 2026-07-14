@@ -3,139 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy - ScoutLens</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Privacy — Scorvia</title>
+    <meta name="robots" content="noindex">
     <style>
-        .legal-page {
-            max-width: 800px;
-            margin: 2rem auto;
-            padding: 2rem;
-            line-height: 1.6;
-        }
-        .legal-page h1 {
-            margin-bottom: 1rem;
-        }
-        .legal-page h2 {
-            margin-top: 2rem;
-            margin-bottom: 1rem;
-        }
-        .legal-page p {
-            margin-bottom: 1rem;
-        }
-        .legal-page ul {
-            margin-left: 2rem;
-            margin-bottom: 1rem;
-        }
-        .back-link {
-            display: inline-block;
-            margin-bottom: 2rem;
-            color: var(--accent-primary);
-            text-decoration: none;
-        }
-        .back-link:hover {
-            text-decoration: underline;
-        }
+        :root { color-scheme:light; --ink:#101727; --muted:#526076; --line:#e2e6ec; --paper:#f3f5f7; --lime:#d9ff5b; }
+        * { box-sizing:border-box; }
+        body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.7 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+        main { width:min(820px,calc(100% - 32px)); margin:32px auto; padding:clamp(24px,5vw,54px); border:1px solid var(--line); border-radius:18px; background:#fff; }
+        a { color:#3349d8; } .back { display:inline-flex; margin-bottom:26px; text-decoration:none; font-weight:700; }
+        h1,h2 { line-height:1.2; letter-spacing:-.025em; } h1 { margin:0 0 6px; font-size:clamp(32px,6vw,48px); } h2 { margin:34px 0 10px; font-size:20px; }
+        p,li { color:var(--muted); } ul { padding-left:22px; } .date { margin:0 0 30px; color:#8490a0; font-size:13px; }
+        .notice { margin:24px 0; padding:16px 18px; border-left:4px solid var(--lime); border-radius:8px; background:#f7ffe4; }
     </style>
 </head>
 <body>
-    <div class="legal-page">
-        <a href="index.html" class="back-link">← Back to ScoutLens</a>
-        
-        <h1>Privacy Policy</h1>
-        <p><strong>Last Updated:</strong> December 2024</p>
-        
-        <h2>1. Introduction</h2>
-        <p>ScoutLens ("we", "our", "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and protect your information when you use our Service.</p>
-        
-        <h2>2. Information We Collect</h2>
-        
-        <h3>2.1 Information You Provide</h3>
-        <ul>
-            <li><strong>Email Address:</strong> If you subscribe to our newsletter, we collect your email address. This is optional.</li>
-            <li><strong>Payment Information:</strong> If you purchase a Pro subscription, payment is processed by Stripe or PayPal. We do not store your payment details.</li>
-        </ul>
-        
-        <h3>2.2 Automatically Collected Information</h3>
-        <ul>
-            <li><strong>Usage Data:</strong> We use Vercel Analytics to collect anonymous usage statistics (page views, device type, etc.)</li>
-            <li><strong>Local Storage:</strong> We store your watchlist, preferences, and settings locally on your device using browser localStorage</li>
-            <li><strong>Cookies:</strong> We may use cookies for analytics and functionality. You can disable cookies in your browser settings.</li>
-        </ul>
-        
-        <h2>3. How We Use Your Information</h2>
-        <p>We use collected information to:</p>
-        <ul>
-            <li>Send you weekly newsletters (if you subscribed)</li>
-            <li>Improve our Service based on usage patterns</li>
-            <li>Process Pro subscription payments</li>
-            <li>Respond to your inquiries</li>
-        </ul>
-        
-        <h2>4. Data Storage</h2>
-        <p><strong>Local Storage:</strong> Your watchlist and preferences are stored locally on your device. We never send this data to our servers.</p>
-        <p><strong>Email Addresses:</strong> If you subscribe, your email is stored securely. We use this only to send you newsletters.</p>
-        <p><strong>Analytics:</strong> Usage data is collected anonymously by Vercel Analytics and cannot identify you personally.</p>
-        
-        <h2>5. Data Sharing</h2>
-        <p><strong>We do NOT:</strong></p>
-        <ul>
-            <li>Sell your data to third parties</li>
-            <li>Share your email with advertisers</li>
-            <li>Track you across other websites</li>
-            <li>Use your data for purposes other than stated above</li>
-        </ul>
-        <p><strong>We may share:</strong></p>
-        <ul>
-            <li>Anonymous usage statistics with analytics providers (Vercel)</li>
-            <li>Payment information with payment processors (Stripe, PayPal) - they handle this securely</li>
-        </ul>
-        
-        <h2>6. Third-Party Services</h2>
-        <p>We use the following third-party services:</p>
-        <ul>
-            <li><strong>Vercel Analytics:</strong> Anonymous usage tracking (privacy-friendly)</li>
-            <li><strong>Stripe/PayPal:</strong> Payment processing (they handle your payment data securely)</li>
-            <li><strong>Newsletter Service:</strong> If you subscribe, your email may be stored by our newsletter provider</li>
-        </ul>
-        <p>These services have their own privacy policies. We recommend reviewing them.</p>
-        
-        <h2>7. Your Rights</h2>
-        <p>You have the right to:</p>
-        <ul>
-            <li><strong>Access:</strong> Request what data we have about you</li>
-            <li><strong>Delete:</strong> Request deletion of your email from our newsletter list</li>
-            <li><strong>Opt-out:</strong> Unsubscribe from newsletters at any time</li>
-            <li><strong>Local Data:</strong> Clear your browser's localStorage to remove locally stored data</li>
-        </ul>
-        <p>To exercise these rights, contact us through our website or social media.</p>
-        
-        <h2>8. Data Security</h2>
-        <p>We take reasonable measures to protect your information:</p>
-        <ul>
-            <li>HTTPS encryption for all data transmission</li>
-            <li>Secure payment processing through Stripe/PayPal</li>
-            <li>Local storage (your watchlist never leaves your device)</li>
-        </ul>
-        <p>However, no method of transmission over the internet is 100% secure. We cannot guarantee absolute security.</p>
-        
-        <h2>9. Children's Privacy</h2>
-        <p>Our Service is not intended for children under 13. We do not knowingly collect information from children. If you believe we have collected information from a child, please contact us.</p>
-        
-        <h2>10. International Users</h2>
-        <p>If you are using our Service from outside the jurisdiction where our servers are located, your data may be transferred to and stored in that jurisdiction. By using our Service, you consent to this transfer.</p>
-        
-        <h2>11. Changes to This Policy</h2>
-        <p>We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new policy on this page and updating the "Last Updated" date.</p>
-        
-        <h2>12. Contact Us</h2>
-        <p>If you have questions about this Privacy Policy, please contact us through our website or social media.</p>
-        
-        <hr style="margin: 2rem 0; border: none; border-top: 1px solid var(--border-default);">
-        
-        <p><strong>By using ScoutLens, you acknowledge that you have read and understood this Privacy Policy.</strong></p>
-        
-        <a href="index.html" class="back-link">← Back to ScoutLens</a>
-    </div>
+    <main>
+        <a class="back" href="index.html">← Back to Scorvia</a>
+        <h1>Privacy</h1>
+        <p class="date">Last updated July 14, 2026</p>
+
+        <div class="notice"><strong>Local-first by default.</strong> The current Scorvia workspace has no account system, newsletter form, payment form, or cloud database.</div>
+
+        <h2>1. Information stored in your browser</h2>
+        <p>Scorvia uses browser local storage for sport and view preferences, shortlists, comparisons, scout notes, and imported CSV player records. This information stays in the browser unless you intentionally export and share it.</p>
+
+        <h2>2. CSV files</h2>
+        <p>CSV imports are parsed locally in the browser. The current app does not upload the file to an application server. You are responsible for avoiding sensitive or unauthorized personal data and for complying with the rules that apply to your organization.</p>
+
+        <h2>3. Information the host may process</h2>
+        <p>The hosting provider may receive ordinary technical request data such as IP address, browser information, requested URL, timestamp, and error or security logs. Review and configure the privacy settings of the host used for deployment.</p>
+
+        <h2>4. External font requests</h2>
+        <p>The current interface may request web fonts from Google Fonts. That provider may receive technical request information such as an IP address. Self-host the fonts before launch if your organization requires all assets to remain first-party.</p>
+
+        <h2>5. Payments and analytics</h2>
+        <p>The current Scorvia interface does not collect payment information and does not initialize a product analytics SDK. If accounts, analytics, payments, email, cloud sync, or live data providers are added later, this notice must be updated before those features launch.</p>
+
+        <h2>6. Clearing or exporting local data</h2>
+        <p>You can export database views and shortlists from the app. You can remove locally stored data by clearing site data in the browser. Clearing site data may permanently delete notes, imported records, and shortlists.</p>
+
+        <h2>7. Security</h2>
+        <p>Local storage is not an encrypted vault. Do not store passwords, authentication tokens, payment data, medical records, highly confidential scouting information, or other sensitive personal data in notes or CSV imports.</p>
+
+        <h2>8. Children and athlete data</h2>
+        <p>Recruitment work can involve minors. Do not collect, infer, publish, or share information about a minor unless your organization has a lawful basis, appropriate consent where required, and suitable safeguarding controls.</p>
+
+        <h2>9. Contact</h2>
+        <p>Add the operator’s legal name and privacy contact before public commercial launch. That contact should handle access, correction, deletion, objection, and data-rights requests where applicable.</p>
+    </main>
 </body>
 </html>
-

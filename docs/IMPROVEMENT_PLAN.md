@@ -1,4 +1,4 @@
-# ScoutLens UI/UX Improvement Plan
+# Scorvia UI/UX Improvement Plan
 
 ## Executive Summary
 Comprehensive analysis and implementation plan for enhancing mobile/desktop UI, payment anonymity, lower leagues integration, and rumors management system.
@@ -98,9 +98,9 @@ Comprehensive analysis and implementation plan for enhancing mobile/desktop UI, 
 
 #### Option A: PayPal Business Account (Recommended)
 1. **Create Business Account**: Convert personal to business
-2. **Business Display Name**: Set to "ScoutLens Pro" or generic name
+2. **Business Display Name**: Set to "Scorvia Pro" or generic name
 3. **PayPal.me Link**: Use business name instead of username
-   - Format: `https://paypal.me/ScoutLensPro/9.99`
+   - Format: `https://paypal.me/ScorviaPro/9.99`
 4. **Privacy Settings**: Hide business details from public
 
 #### Option B: PayPal Hosted Buttons (Most Anonymous)
@@ -118,7 +118,7 @@ Comprehensive analysis and implementation plan for enhancing mobile/desktop UI, 
 #### Option C: PayPal Payment Links (New Feature)
 1. **Create Payment Link**: PayPal Dashboard → Tools → Payment Links
 2. **Set Amount**: $9.99/month or $79/year
-3. **Customize**: Add "ScoutLens Pro Subscription"
+3. **Customize**: Add "Scorvia Pro Subscription"
 4. **Share Link**: Generic PayPal link, no personal info
 
 ### Implementation:

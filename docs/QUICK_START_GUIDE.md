@@ -1,4 +1,4 @@
-# 🚀 ScoutLens Quick Start Guide
+# 🚀 Scorvia Quick Start Guide
 
 **Follow these steps in order. Each takes 5-15 minutes.**
 
@@ -11,7 +11,7 @@
 1. Go to [analytics.google.com](https://analytics.google.com)
 2. Sign up / Sign in
 3. Click "Create Property"
-4. Property name: "ScoutLens"
+4. Property name: "Scorvia"
 5. Copy your **Measurement ID** (looks like `G-XXXXXXXXXX`)
 
 ### Add to Your Site:
@@ -36,9 +36,9 @@ I'll add the code to `index.html` - just provide your Measurement ID when ready.
 ## ✅ STEP 2: Create Twitter Account (10 min)
 
 1. Go to [twitter.com](https://twitter.com) or [x.com](https://x.com)
-2. Create account: `@ScoutLensHQ` or `@ScoutLensApp` (check availability)
+2. Create account: `@ScorviaHQ` or `@ScorviaApp` (check availability)
 3. **Profile Setup:**
-   - **Name:** ScoutLens
+   - **Name:** Scorvia
    - **Bio:** "🔭 Finding mispriced footballers with xG data. Free weekly analysis. Try it: scoutlens-app.vercel.app"
    - **Header Image:** Screenshot of your app (I'll help you create one)
    - **Profile Pic:** 🔭 emoji or app logo
@@ -51,7 +51,7 @@ I'll add the code to `index.html` - just provide your Measurement ID when ready.
 ### Post 1: Introduction (Pin This)
 
 ```
-🔭 Introducing ScoutLens
+🔭 Introducing Scorvia
 
 I built a tool to find undervalued football players using real Transfermarkt values + xG data.
 
@@ -161,7 +161,7 @@ I built a tool to find undervalued football players using Transfermarkt + xG dat
 ```
 Hey r/soccer,
 
-I've been working on ScoutLens - a tool that combines real Transfermarkt market values with xG/xA analytics to identify undervalued players.
+I've been working on Scorvia - a tool that combines real Transfermarkt market values with xG/xA analytics to identify undervalued players.
 
 **How it works:**
 - Uses actual Transfermarkt values (not estimates)
@@ -207,7 +207,7 @@ Thanks!
 3. First 3 videos (ideas below)
 
 ### Video 1: "POV: You found an undervalued player"
-- Screen record scrolling through ScoutLens
+- Screen record scrolling through Scorvia
 - Show a player card with stats
 - Text overlay: "Market Value: €15M, but xG says..."
 - 15-30 seconds
@@ -222,7 +222,7 @@ Thanks!
 ### Video 3: "Hidden gem alert"
 - Player discovery
 - Why undervalued
-- CTA: "Try ScoutLens free"
+- CTA: "Try Scorvia free"
 - 15-25 seconds
 
 **Posting:** 3-5 videos per week
@@ -235,7 +235,7 @@ Thanks!
 
 1. Go to [beehiiv.com](https://beehiiv.com)
 2. Sign up free
-3. Create publication: "ScoutLens Weekly"
+3. Create publication: "Scorvia Weekly"
 4. Get embed code for subscribe form
 5. Add to your app (I can help with this)
 
@@ -262,7 +262,7 @@ Thanks!
 - [ ] Reply to 5-10 football analytics tweets with data insights
 
 ### Afternoon (12-2 PM UK):
-- [ ] Reply to transfer rumors with ScoutLens data
+- [ ] Reply to transfer rumors with Scorvia data
 - [ ] Quote tweet pundits with "The data says..."
 - [ ] Engage with comments on your posts
 

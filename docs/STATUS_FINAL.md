@@ -61,7 +61,7 @@
 - [ ] Test on mobile
 
 ### 3. Create Twitter (10 min)
-- [ ] Create `@ScoutLensHQ`
+- [ ] Create `@ScorviaHQ`
 - [ ] Set bio with your URL
 - [ ] Post intro tweet from `promotion/twitter_intro.txt`
 - [ ] PIN IT
