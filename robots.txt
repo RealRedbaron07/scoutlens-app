@@ -1,4 +1,4 @@
-# Scorvia — multi-sport recruitment intelligence
+# Solyvra — private multi-sport recruitment rooms
 User-agent: *
 Allow: /
 

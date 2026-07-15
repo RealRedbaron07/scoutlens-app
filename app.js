@@ -1,5 +1,5 @@
 /**
- * Scorvia — local-first, multi-sport recruitment workspace.
+ * Solyvra — local-first, multi-sport recruitment decision workspace.
  * No account, paid API, or backend is required for the core workflow.
  */
 (function () {
@@ -16,6 +16,7 @@
         dashboard: 'Command centre',
         players: 'Player database',
         shortlist: 'Shortlist',
+        team: 'Recruitment rooms',
         compare: 'Compare',
         data: 'Data hub'
     };
@@ -302,6 +303,8 @@
         shortlist: Array.isArray(saved.shortlist) ? saved.shortlist : [],
         compare: Array.isArray(saved.compare) ? saved.compare : [],
         notes: saved.notes && typeof saved.notes === 'object' ? saved.notes : {},
+        collaboration: null,
+        drawerPlayerKey: null,
         importedPlayers
     };
 
@@ -316,11 +319,21 @@
             'kpi-leagues', 'kpi-priority', 'kpi-shortlist', 'kpi-players-detail', 'kpi-leagues-detail',
             'priority-list', 'coverage-donut', 'coverage-legend', 'donut-total', 'coverage-confidence',
             'signal-grid', 'season-label', 'dashboard-subtitle', 'database-subtitle', 'data-notice',
+            'database-provenance', 'database-provenance-title', 'database-provenance-copy',
             'notice-title', 'notice-copy', 'shortlist-board', 'board-summary', 'compare-workspace',
             'compare-subtitle', 'clear-compare', 'data-health-grid', 'source-registry', 'player-drawer',
             'drawer-backdrop', 'drawer-close', 'drawer-content', 'toast-region', 'csv-file', 'csv-dropzone',
             'dashboard-import', 'players-import', 'data-import', 'players-export', 'shortlist-export',
-            'download-template', 'data-health-button', 'empty-reset'
+            'download-template', 'data-health-button', 'empty-reset', 'team-nav-count', 'workspace-sync-label',
+            'topbar-presence', 'topbar-presence-stack', 'topbar-presence-label', 'user-profile-button',
+            'mobile-search-trigger', 'team-runtime-bar', 'team-runtime-title', 'team-runtime-copy',
+            'team-runtime-presence', 'team-runtime-action', 'room-select', 'room-toolbar-stats',
+            'edit-room-button', 'room-brief-card', 'online-count', 'online-members', 'team-pipeline',
+            'room-discussion', 'room-comment-form', 'room-comment-input', 'room-composer-avatar',
+            'team-activity', 'assignment-queue', 'team-connection-panel', 'invite-team-button',
+            'new-room-button', 'room-dialog', 'room-form', 'room-dialog-title', 'room-dialog-close',
+            'room-cancel-button', 'room-submit-button', 'room-form-id', 'room-name', 'room-sport',
+            'room-role', 'room-age-range', 'room-budget', 'room-deadline', 'room-brief'
         ].forEach(id => {
             DOM[id] = document.getElementById(id);
         });
@@ -413,7 +426,7 @@
             button.classList.toggle('active', button.dataset.sport === state.sport);
         });
         DOM['breadcrumb-label'].textContent = VIEW_LABELS[state.view];
-        document.title = `${VIEW_LABELS[state.view]} — Scorvia`;
+        document.title = `${VIEW_LABELS[state.view]} — Solyvra`;
     }
 
     function updateCounts() {
@@ -424,6 +437,7 @@
         DOM['shortlist-nav-count'].textContent = String(shortlistCount);
         DOM['compare-nav-count'].textContent = String(compareCount);
         DOM['top-shortlist-count'].textContent = String(shortlistCount);
+        renderTeamSignals();
     }
 
     function switchView(view) {
@@ -431,6 +445,7 @@
         state.view = view;
         renderNavigation();
         renderCurrentView();
+        collaborationAPI()?.setPresenceContext(view === 'team' ? 'recruitment room' : view);
         persist();
         closeSidebar();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -462,6 +477,7 @@
     function renderCurrentView() {
         if (state.view === 'players') renderPlayerDatabase();
         if (state.view === 'shortlist') renderShortlist();
+        if (state.view === 'team') renderTeamRoom();
         if (state.view === 'compare') renderCompare();
         if (state.view === 'data') renderDataHub();
     }
@@ -480,6 +496,13 @@
         DOM['database-subtitle'].textContent = state.sport === 'football'
             ? 'Filter football profiles by league, position, age and recruitment score.'
             : 'Evaluate professional, college and development basketball profiles with sport-specific metrics.';
+        DOM['database-provenance'].classList.toggle('demo', state.sport === 'basketball');
+        DOM['database-provenance-title'].textContent = state.sport === 'basketball'
+            ? 'Fictional workflow demo · synthetic metrics · no live feed'
+            : 'Dated football snapshot · verify before decisions';
+        DOM['database-provenance-copy'].textContent = state.sport === 'basketball'
+            ? 'These profiles demonstrate NBA, EuroLeague, NCAA D1 and Canadian workflows. Import data you are authorized to use for professional evaluation.'
+            : `Bundled data was last updated ${Utils.formatDate(sourceMeta.lastUpdated)}. Confirm identity, availability, contracts and current performance with an authorized source.`;
         DOM['kpi-players'].textContent = String(players.length);
         DOM['kpi-leagues'].textContent = String(leagues.length);
         DOM['kpi-priority'].textContent = String(priority.length);
@@ -812,6 +835,271 @@
             </div>`).join('');
     }
 
+    function collaborationAPI() {
+        return window.SolyvraCollaboration || window.ScorviaCollaboration || null;
+    }
+
+    function teamSnapshot() {
+        if (state.collaboration) return state.collaboration;
+        const api = collaborationAPI();
+        try { return api?.snapshot() || null; } catch (error) { return null; }
+    }
+
+    function activeRecruitmentRoom(snapshot = teamSnapshot()) {
+        if (!snapshot?.rooms?.length) return null;
+        return snapshot.rooms.find(room => room.id === snapshot.activeRoomId) || snapshot.rooms[0];
+    }
+
+    function relativeTime(value) {
+        const timestamp = new Date(value).getTime();
+        if (!Number.isFinite(timestamp)) return 'just now';
+        const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+        if (seconds < 45) return 'just now';
+        if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+        if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+        if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
+        return Utils.formatDate(value);
+    }
+
+    function memberAvatar(member, className = '') {
+        const color = /^#[0-9a-f]{6}$/i.test(member?.color || '') ? member.color : '#5267ff';
+        return `<span class="member-avatar ${className}" style="--member-color:${color}" title="${Utils.escape(member?.name || 'Team member')}">${Utils.escape(Utils.initials(member?.name))}</span>`;
+    }
+
+    function memberFor(snapshot, memberId) {
+        return snapshot?.members?.find(member => member.id === memberId) || null;
+    }
+
+    function renderTeamSignals() {
+        if (!DOM['team-nav-count']) return;
+        const snapshot = teamSnapshot();
+        const presence = snapshot?.presence?.length ? snapshot.presence : (snapshot?.profile ? [snapshot.profile] : []);
+        const profile = snapshot?.profile || { name: 'Local Scout' };
+        const count = Math.max(1, presence.length);
+        const countTarget = DOM['team-nav-count'].querySelector('span');
+        if (countTarget) countTarget.textContent = String(count);
+        DOM['topbar-presence-label'].textContent = `${count} live`;
+        DOM['topbar-presence-stack'].innerHTML = presence.slice(0, 3).map(member => memberAvatar(member, 'small')).join('');
+        DOM['user-profile-button'].textContent = Utils.initials(profile.name);
+        DOM['user-profile-button'].title = `${profile.name || 'Local Scout'} · open team profile`;
+        const remote = snapshot?.runtime?.mode === 'cloud';
+        DOM['workspace-sync-label'].textContent = remote ? 'Remote-live workspace' : 'Local-live workspace';
+    }
+
+    function renderRoomBrief(room, entries, comments) {
+        if (!room) return '<div class="empty-team-state"><strong>No recruitment room yet</strong><p>Create one to define the decision your team needs to make.</p></div>';
+        const deadline = room.deadline ? Utils.formatDate(room.deadline) : 'Open timeline';
+        return `
+            <div class="room-brief-top">
+                <div><span class="sport-tag ${Utils.escape(room.sport)}">${room.sport === 'all' ? 'Multi-sport' : Utils.escape(room.sport)}</span><h2>${Utils.escape(room.name)}</h2></div>
+                <span class="room-status"><i></i> Active</span>
+            </div>
+            <p>${Utils.escape(room.brief || 'Add the decision context, evidence threshold, and constraints for this room.')}</p>
+            <div class="brief-facts">
+                <div><span>ROLE / NEED</span><strong>${Utils.escape(room.role || 'Not defined')}</strong></div>
+                <div><span>AGE / ELIGIBILITY</span><strong>${Utils.escape(room.ageRange || 'Open')}</strong></div>
+                <div><span>BUDGET / CONSTRAINT</span><strong>${Utils.escape(room.budget || 'Not set')}</strong></div>
+                <div><span>DECISION DATE</span><strong>${Utils.escape(deadline)}</strong></div>
+            </div>
+            <div class="brief-progress"><span><strong>${entries.length}</strong> candidates</span><span><strong>${comments.length}</strong> room messages</span><span><strong>${entries.filter(entry => entry.assigneeId).length}</strong> assigned</span></div>`;
+    }
+
+    function renderPipelineCard(entry, snapshot, room) {
+        const player = findPlayer(entry.playerKey) || {
+            name: entry.playerName,
+            team: entry.team,
+            league: entry.league,
+            sport: entry.sport,
+            id: entry.playerKey.split(':').slice(1).join(':')
+        };
+        const comments = snapshot.comments.filter(comment => comment.roomId === room.id && comment.subjectType === 'player' && comment.subjectKey === entry.playerKey);
+        const assignee = memberFor(snapshot, entry.assigneeId);
+        const memberOptions = [`<option value="">Unassigned</option>`, ...snapshot.members.map(member => `<option value="${Utils.escape(member.id)}" ${member.id === entry.assigneeId ? 'selected' : ''}>${Utils.escape(member.name)}</option>`)].join('');
+        const stageOptions = snapshot.stages.map(stage => `<option value="${stage.id}" ${stage.id === entry.stage ? 'selected' : ''}>${Utils.escape(stage.label)}</option>`).join('');
+        const disabled = snapshot.capabilities.canWrite ? '' : 'disabled';
+        return `
+            <article class="pipeline-card priority-${Utils.escape(entry.priority)}" draggable="true" data-pipeline-drag="${Utils.escape(entry.playerKey)}" data-room-id="${Utils.escape(room.id)}">
+                <div class="pipeline-card-top">
+                    <button type="button" class="pipeline-player" data-player-key="${Utils.escape(entry.playerKey)}">
+                        ${avatarHTML(player, 'pipeline-avatar')}
+                        <span><strong>${Utils.escape(entry.playerName)}</strong><small>${Utils.escape(entry.team || 'Independent')} · ${Utils.escape(entry.league || entry.sport)}</small></span>
+                    </button>
+                    <button class="pipeline-more" type="button" data-collab-action="remove-player" data-player-key="${Utils.escape(entry.playerKey)}" data-room-id="${Utils.escape(room.id)}" aria-label="Remove ${Utils.escape(entry.playerName)} from room" ${disabled}>×</button>
+                </div>
+                <div class="pipeline-card-meta"><span class="source-mini">${Utils.escape(entry.confidence || 'Review')}</span><span>${comments.length} comment${comments.length === 1 ? '' : 's'}</span></div>
+                <label class="pipeline-field"><span>Stage</span><select data-pipeline-field="stage" data-player-key="${Utils.escape(entry.playerKey)}" data-room-id="${Utils.escape(room.id)}" ${disabled}>${stageOptions}</select></label>
+                <label class="pipeline-field"><span>Owner</span><select data-pipeline-field="assigneeId" data-player-key="${Utils.escape(entry.playerKey)}" data-room-id="${Utils.escape(room.id)}" ${disabled}>${memberOptions}</select></label>
+                <div class="pipeline-card-footer">
+                    <label><span>Due</span><input type="date" value="${Utils.escape(entry.dueAt || '')}" data-pipeline-field="dueAt" data-player-key="${Utils.escape(entry.playerKey)}" data-room-id="${Utils.escape(room.id)}" ${disabled}></label>
+                    <span class="assignee-chip">${assignee ? memberAvatar(assignee, 'tiny') : '<i>?</i>'}${Utils.escape(assignee?.name?.split(' ')[0] || 'Assign')}</span>
+                </div>
+            </article>`;
+    }
+
+    function renderPipeline(snapshot, room) {
+        if (!room) return '<div class="empty-team-state"><p>Create a room before sharing players.</p></div>';
+        const entries = snapshot.pipeline.filter(entry => entry.roomId === room.id);
+        return snapshot.stages.map(stage => {
+            const stageEntries = entries.filter(entry => entry.stage === stage.id);
+            return `
+                <section class="pipeline-column stage-${stage.id}" data-drop-stage="${stage.id}" data-room-id="${Utils.escape(room.id)}">
+                    <div class="pipeline-column-heading"><span><i></i>${Utils.escape(stage.label)}</span><strong>${stageEntries.length}</strong></div>
+                    <p>${Utils.escape(stage.description)}</p>
+                    <div class="pipeline-column-list">
+                        ${stageEntries.map(entry => renderPipelineCard(entry, snapshot, room)).join('') || `<button type="button" class="empty-stage" data-view="players"><span>＋</span>Add a candidate</button>`}
+                    </div>
+                </section>`;
+        }).join('');
+    }
+
+    function renderDiscussion(comments, emptyCopy = 'Start the conversation with evidence, a question, or a clear recommendation.') {
+        if (!comments.length) return `<div class="discussion-empty"><span>✦</span><strong>No messages yet</strong><p>${Utils.escape(emptyCopy)}</p></div>`;
+        return comments.map(comment => `
+            <article class="discussion-message">
+                ${memberAvatar({ name: comment.authorName, color: comment.authorColor })}
+                <div><div class="message-heading"><strong>${Utils.escape(comment.authorName)}</strong><span>${Utils.escape(comment.authorRole || 'Team member')} · ${Utils.escape(relativeTime(comment.createdAt))}</span></div><p>${Utils.escape(comment.body).replace(/\n/g, '<br>')}</p></div>
+            </article>`).join('');
+    }
+
+    function renderActivityFeed(activities) {
+        if (!activities.length) return '<div class="activity-empty"><span>⌁</span><p>Actions in this room will form a reliable audit trail.</p></div>';
+        const icons = { 'player.shared': '+', 'player.removed': '−', 'pipeline.updated': '↗', 'comment.added': '··', 'room.created': '◇', 'room.updated': '✎', 'profile.updated': '•' };
+        return activities.map(item => `
+            <div class="activity-item">
+                <span class="activity-icon type-${Utils.escape(item.type)}">${icons[item.type] || '•'}</span>
+                <div><p><strong>${Utils.escape(item.actorName)}</strong> ${Utils.escape(item.detail || item.type)}${item.playerName ? ` <b>${Utils.escape(item.playerName)}</b>` : ''}</p><span>${Utils.escape(relativeTime(item.createdAt))}</span></div>
+            </div>`).join('');
+    }
+
+    function renderAssignmentQueue(entries, snapshot) {
+        const sorted = [...entries].sort((a, b) => {
+            if (Boolean(a.assigneeId) !== Boolean(b.assigneeId)) return a.assigneeId ? -1 : 1;
+            return String(a.dueAt || '9999').localeCompare(String(b.dueAt || '9999'));
+        }).slice(0, 8);
+        if (!sorted.length) return '<div class="queue-empty"><span>✓</span><p>Share a player, assign an owner, and set a decision date.</p></div>';
+        return sorted.map(entry => {
+            const member = memberFor(snapshot, entry.assigneeId);
+            const due = entry.dueAt ? Utils.formatDate(entry.dueAt) : 'No deadline';
+            const overdue = entry.dueAt && new Date(`${entry.dueAt}T23:59:59`) < new Date();
+            return `<button type="button" class="queue-item" data-player-key="${Utils.escape(entry.playerKey)}"><span class="queue-state stage-${entry.stage}"></span><span><strong>${Utils.escape(entry.playerName)}</strong><small>${Utils.escape(member?.name || 'Unassigned')} · <i class="${overdue ? 'overdue' : ''}">${Utils.escape(due)}</i></small></span>${member ? memberAvatar(member, 'tiny') : '<b>→</b>'}</button>`;
+        }).join('');
+    }
+
+    function profileForm(snapshot) {
+        const person = snapshot.profile || { name: 'Local Scout', role: 'Scout', region: '' };
+        const options = snapshot.roles.map(role => `<option value="${Utils.escape(role)}" ${person.role === role ? 'selected' : ''}>${Utils.escape(role)}</option>`).join('');
+        return `
+            <form class="team-profile-form" data-team-profile-form>
+                <div class="connection-section-heading"><span>Your identity</span><small>Visible in room messages and activity</small></div>
+                <div class="profile-form-grid">
+                    <label><span>Display name</span><input name="name" maxlength="60" required value="${Utils.escape(person.name)}"></label>
+                    <label><span>Role</span><select name="role">${options}</select></label>
+                    <label><span>Region / timezone</span><input name="region" maxlength="60" value="${Utils.escape(person.region || '')}"></label>
+                    <button class="button secondary" type="submit">Save profile</button>
+                </div>
+            </form>`;
+    }
+
+    function renderConnectionPanel(snapshot) {
+        const runtime = snapshot.runtime || {};
+        const configured = runtime.configured;
+        let connection;
+        if (runtime.mode === 'cloud') {
+            const invite = snapshot.capabilities.canInvite ? `
+                <form class="invite-form" data-team-invite-form>
+                    <label><span>Invite as</span><select name="role"><option value="scout">Scout</option><option value="analyst">Analyst</option><option value="viewer">Viewer</option><option value="admin">Admin</option></select></label>
+                    <button class="button primary" type="submit">Create secure invite</button>
+                </form>` : '<p class="connection-note">Ask a workspace owner or admin to create invites.</p>';
+            connection = `
+                <div class="connection-copy"><span class="connection-icon cloud">◎</span><div><span class="panel-kicker">REMOTE TEAM MODE</span><h2>${Utils.escape(runtime.organization?.name || snapshot.workspace.name)} is live</h2><p>Authenticated members share rooms, messages, assignments, activity, and presence across devices. Row-level policies isolate this organization.</p><div class="connection-badges"><span>Encrypted in transit</span><span>RLS protected</span><span>Realtime</span></div></div></div>
+                <div class="connection-action">${invite}<button class="text-danger" type="button" data-collab-action="sign-out">Leave remote session</button></div>`;
+        } else if (runtime.status === 'workspace-required') {
+            connection = `
+                <div class="connection-copy"><span class="connection-icon">＋</span><div><span class="panel-kicker">ONE-TIME SETUP</span><h2>Create the remote workspace</h2><p>You are securely signed in. Create the organization named in config.js; it starts with one private recruitment room.</p></div></div>
+                <form class="workspace-create-form" data-workspace-create-form><label><span>Workspace name</span><input name="name" maxlength="80" required value="Northstar Project"></label><button class="button primary" type="submit">Create workspace</button></form>`;
+        } else if (configured) {
+            connection = `
+                <div class="connection-copy"><span class="connection-icon">↗</span><div><span class="panel-kicker">OPTIONAL REMOTE SYNC</span><h2>Take this room across devices</h2><p>Local mode remains free and private. Sign in by email only when your team needs a remote workspace; no password or payment details are collected.</p></div></div>
+                <form class="cloud-auth-form" data-cloud-auth-form><label><span>Work email</span><input name="email" type="email" autocomplete="email" required placeholder="you@club.com"></label><button class="button primary" type="submit">Email secure link</button><small>${Utils.escape(runtime.message || '')}</small></form>`;
+        } else {
+            connection = `
+                <div class="connection-copy"><span class="connection-icon local">⌁</span><div><span class="panel-kicker">ZERO-COST DEFAULT</span><h2>Local live is already on</h2><p>Open Solyvra in a second tab and changes appear immediately. Nothing is uploaded. When a real team needs remote access, connect your own Supabase free project—no platform bill is required to validate the workflow.</p><div class="connection-badges"><span>No account</span><span>No data upload</span><span>No paid API</span></div></div></div>
+                <div class="setup-route"><strong>Remote-ready when you are</strong><span>1. Create a free project</span><span>2. Run the included secure schema</span><span>3. Add two public values to config.js</span><a href="README.md#optional-remote-team-mode" target="_blank" rel="noopener">Open setup guide →</a></div>`;
+        }
+        DOM['team-connection-panel'].innerHTML = `<div class="connection-main">${connection}</div>${profileForm(snapshot)}`;
+    }
+
+    function renderTeamRoom() {
+        if (!DOM['team-pipeline']) return;
+        const snapshot = teamSnapshot();
+        if (!snapshot) {
+            DOM['team-pipeline'].innerHTML = '<div class="team-loading"><span></span><p>Opening the team workspace…</p></div>';
+            return;
+        }
+        const room = activeRecruitmentRoom(snapshot);
+        const entries = room ? snapshot.pipeline.filter(entry => entry.roomId === room.id) : [];
+        const comments = room ? snapshot.comments.filter(comment => comment.roomId === room.id && comment.subjectType === 'room' && comment.subjectKey === room.id) : [];
+        const activity = room ? snapshot.activities.filter(item => item.roomId === room.id).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 16) : [];
+        const presence = snapshot.presence?.length ? snapshot.presence : [snapshot.profile];
+        const runtime = snapshot.runtime || {};
+
+        DOM['team-runtime-title'].textContent = runtime.mode === 'cloud' ? 'Remote live' : 'Local live';
+        DOM['team-runtime-copy'].textContent = runtime.message || (runtime.mode === 'cloud' ? 'Securely synced across devices' : 'Changes sync across open tabs');
+        DOM['team-runtime-bar'].classList.toggle('cloud-mode', runtime.mode === 'cloud');
+        DOM['team-runtime-presence'].innerHTML = `${presence.slice(0, 4).map(member => memberAvatar(member, 'small')).join('')}<span>${presence.length} active now</span>`;
+        DOM['room-select'].innerHTML = snapshot.rooms.map(item => `<option value="${Utils.escape(item.id)}" ${room?.id === item.id ? 'selected' : ''}>${Utils.escape(item.name)}</option>`).join('');
+        DOM['room-select'].disabled = !snapshot.rooms.length;
+        DOM['new-room-button'].disabled = !snapshot.capabilities.canManageRooms;
+        DOM['edit-room-button'].disabled = !room || !snapshot.capabilities.canManageRooms;
+        DOM['room-toolbar-stats'].innerHTML = `<span><strong>${entries.length}</strong> candidates</span><span><strong>${entries.filter(entry => entry.stage === 'priority' || entry.stage === 'contact').length}</strong> decision-ready</span><span><strong>${entries.filter(entry => entry.assigneeId).length}</strong> assigned</span>`;
+        DOM['room-brief-card'].innerHTML = renderRoomBrief(room, entries, comments);
+        DOM['online-count'].textContent = `${presence.length} online`;
+        DOM['online-members'].innerHTML = presence.map(member => `<div class="online-member">${memberAvatar(member)}<span><strong>${Utils.escape(member.name)}</strong><small>${Utils.escape(member.role || 'Team member')} · ${Utils.escape(member.context || 'workspace')}</small></span><i></i></div>`).join('');
+        DOM['team-pipeline'].innerHTML = renderPipeline(snapshot, room);
+        DOM['room-discussion'].innerHTML = renderDiscussion(comments);
+        DOM['team-activity'].innerHTML = renderActivityFeed(activity);
+        DOM['assignment-queue'].innerHTML = renderAssignmentQueue(entries, snapshot);
+        DOM['room-composer-avatar'].textContent = Utils.initials(snapshot.profile?.name);
+        DOM['room-composer-avatar'].style.setProperty('--member-color', snapshot.profile?.color || '#5267ff');
+        DOM['room-comment-input'].disabled = !snapshot.capabilities.canWrite;
+        DOM['room-comment-input'].placeholder = snapshot.capabilities.canWrite ? 'Share an observation, question, or decision context…' : 'Viewer access is read-only';
+        DOM['room-comment-form'].querySelector('button[type="submit"]').disabled = !snapshot.capabilities.canWrite;
+        renderConnectionPanel(snapshot);
+        bindPipelineDragAndDrop();
+    }
+
+    function renderDrawerTeam(player) {
+        const snapshot = teamSnapshot();
+        if (!snapshot) return '<section class="drawer-section team-drawer-section"><h3>Team decision</h3><p class="drawer-team-empty">Team workspace is loading…</p></section>';
+        const room = activeRecruitmentRoom(snapshot);
+        if (!room) return '<section class="drawer-section team-drawer-section"><h3>Team decision</h3><p class="drawer-team-empty">Create a recruitment room before sharing this player.</p></section>';
+        const key = Utils.key(player);
+        const entry = snapshot.pipeline.find(item => item.roomId === room.id && item.playerKey === key);
+        const comments = snapshot.comments.filter(comment => comment.roomId === room.id && comment.subjectType === 'player' && comment.subjectKey === key);
+        const stageOptions = snapshot.stages.map(stage => `<option value="${stage.id}" ${entry?.stage === stage.id ? 'selected' : ''}>${Utils.escape(stage.label)}</option>`).join('');
+        const memberOptions = [`<option value="">Unassigned</option>`, ...snapshot.members.map(member => `<option value="${Utils.escape(member.id)}" ${entry?.assigneeId === member.id ? 'selected' : ''}>${Utils.escape(member.name)}</option>`)].join('');
+        const disabled = snapshot.capabilities.canWrite ? '' : 'disabled';
+        const decision = entry ? `
+            <div class="drawer-team-controls">
+                <label><span>Stage</span><select data-pipeline-field="stage" data-player-key="${Utils.escape(key)}" data-room-id="${Utils.escape(room.id)}" ${disabled}>${stageOptions}</select></label>
+                <label><span>Owner</span><select data-pipeline-field="assigneeId" data-player-key="${Utils.escape(key)}" data-room-id="${Utils.escape(room.id)}" ${disabled}>${memberOptions}</select></label>
+                <label><span>Due</span><input type="date" value="${Utils.escape(entry.dueAt || '')}" data-pipeline-field="dueAt" data-player-key="${Utils.escape(key)}" data-room-id="${Utils.escape(room.id)}" ${disabled}></label>
+                <label><span>Priority</span><select data-pipeline-field="priority" data-player-key="${Utils.escape(key)}" data-room-id="${Utils.escape(room.id)}" ${disabled}><option value="monitor" ${entry.priority === 'monitor' ? 'selected' : ''}>Monitor</option><option value="normal" ${entry.priority === 'normal' ? 'selected' : ''}>Normal</option><option value="high" ${entry.priority === 'high' ? 'selected' : ''}>High</option><option value="urgent" ${entry.priority === 'urgent' ? 'selected' : ''}>Urgent</option></select></label>
+            </div>
+            <button class="drawer-remove-team" type="button" data-collab-action="remove-player" data-player-key="${Utils.escape(key)}" data-room-id="${Utils.escape(room.id)}" ${disabled}>Remove from this room</button>` : `
+            <div class="share-player-card"><span>PRIVATE UNTIL YOU SHARE</span><p>Add this profile reference and minimal source context to <strong>${Utils.escape(room.name)}</strong>. Your private note and imported dataset stay on this device.</p><button class="button primary" type="button" data-collab-action="share-player" data-player-key="${Utils.escape(key)}" ${disabled}>Share with room <span>→</span></button></div>`;
+        return `
+            <section class="drawer-section team-drawer-section">
+                <div class="drawer-team-heading"><div><span class="shared-label">TEAM-VISIBLE</span><h3>Decision workspace</h3></div><small>${Utils.escape(room.name)}</small></div>
+                ${decision}
+            </section>
+            <section class="drawer-section player-discussion-section">
+                <div class="drawer-team-heading"><div><span class="shared-label">LIVE THREAD</span><h3>Player discussion</h3></div><small>${comments.length} message${comments.length === 1 ? '' : 's'}</small></div>
+                <div class="drawer-discussion-list">${renderDiscussion(comments, 'Share evidence or ask the team a player-specific question.')}</div>
+                ${entry ? `<form class="drawer-comment-form" data-drawer-comment-form data-player-key="${Utils.escape(key)}"><textarea name="body" maxlength="1200" rows="2" placeholder="${snapshot.capabilities.canWrite ? `Message the room about ${Utils.escape(player.name)}…` : 'Viewer access is read-only'}" required ${disabled}></textarea><button type="submit" ${disabled}>Send <span>↗</span></button></form>` : '<p class="drawer-team-empty">Share this player with the room to start a team-visible discussion.</p>'}
+            </section>`;
+    }
+
     function playerProfileMetrics(player) {
         if (player.sport === 'football') {
             return [
@@ -841,6 +1129,8 @@
     function openPlayerDrawer(key) {
         const player = findPlayer(key);
         if (!player) return;
+        state.drawerPlayerKey = key;
+        collaborationAPI()?.setPresenceContext(`reviewing ${player.name}`);
         const metrics = playerProfileMetrics(player);
         const traits = playerTraits(player);
         DOM['drawer-content'].innerHTML = `
@@ -862,7 +1152,8 @@
             </div>
             <section class="drawer-section"><h3>Performance snapshot</h3><div class="metric-grid">${metrics.map(([label, value]) => `<div class="profile-metric"><span>${Utils.escape(label)}</span><strong>${Utils.escape(value)}</strong></div>`).join('')}</div></section>
             <section class="drawer-section"><h3>Scouting signals</h3><div class="trait-list">${traits.map(([label, value, color]) => `<div class="trait-row"><span>${Utils.escape(label)}</span><span class="trait-track" style="--trait-color:${color}"><i style="width:${Utils.clamp(value)}%"></i></span><strong>${value}</strong></div>`).join('')}</div></section>
-            <section class="drawer-section"><h3>Scout context</h3><textarea class="drawer-note" data-note-key="${Utils.escape(key)}" maxlength="500" placeholder="Add film, role, medical or character context…">${Utils.escape(state.notes[key] || '')}</textarea><div class="note-helper"><span>Saved locally on this device</span><button type="button" data-save-note="${Utils.escape(key)}">Save note</button></div></section>
+            ${renderDrawerTeam(player)}
+            <section class="drawer-section private-note-section"><div class="drawer-team-heading"><div><span class="private-label">PRIVATE · THIS DEVICE</span><h3>Personal scout note</h3></div></div><textarea class="drawer-note" data-note-key="${Utils.escape(key)}" maxlength="500" placeholder="Add private film, role, or follow-up context…">${Utils.escape(state.notes[key] || '')}</textarea><div class="note-helper"><span>Never shared with the room automatically</span><button type="button" data-save-note="${Utils.escape(key)}">Save note</button></div></section>
             <section class="drawer-section"><h3>Data provenance</h3><div class="metric-grid"><div class="profile-metric"><span>Source</span><strong>${Utils.escape(player.source)}</strong></div><div class="profile-metric"><span>Updated</span><strong>${Utils.escape(Utils.formatDate(player.updatedAt))}</strong></div><div class="profile-metric"><span>Confidence</span><strong>${Utils.escape(player.confidence || 'Estimated')}</strong></div></div></section>`;
         DOM['player-drawer'].classList.add('open');
         DOM['drawer-backdrop'].classList.add('open');
@@ -875,6 +1166,8 @@
         DOM['drawer-backdrop'].classList.remove('open');
         DOM['player-drawer'].setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
+        state.drawerPlayerKey = null;
+        collaborationAPI()?.setPresenceContext(state.view === 'team' ? 'recruitment room' : state.view);
     }
 
     function toggleShortlist(key) {
@@ -1061,7 +1354,128 @@
         const example = state.sport === 'football'
             ? 'Example Player,Example FC,Premier League,22,Canada,M,football,82,88,76,2025-26'
             : 'Example Player,Toronto Example,CEBL,22,Canada,G,basketball,82,88,76,2025';
-        downloadBlob(`${header}\n${example}\n`, 'scorvia-player-import-template.csv', 'text/csv;charset=utf-8');
+        downloadBlob(`${header}\n${example}\n`, 'solyvra-player-import-template.csv', 'text/csv;charset=utf-8');
+    }
+
+    async function runCollaboration(action, successTitle, successMessage) {
+        try {
+            await action();
+            if (successTitle) showToast(successTitle, successMessage || 'The room is up to date');
+            return true;
+        } catch (error) {
+            showToast('Team update failed', error?.message || 'Try again');
+            return false;
+        }
+    }
+
+    function playerSharePayload(player, roomId) {
+        return {
+            roomId,
+            playerKey: Utils.key(player),
+            playerName: player.name,
+            sport: player.sport,
+            team: player.team,
+            league: player.league,
+            source: player.source,
+            confidence: player.confidence
+        };
+    }
+
+    function openRoomDialog(room = null) {
+        DOM['room-form'].reset();
+        DOM['room-form-id'].value = room?.id || '';
+        DOM['room-name'].value = room?.name || '';
+        DOM['room-sport'].value = room?.sport || state.sport;
+        DOM['room-role'].value = room?.role || '';
+        DOM['room-age-range'].value = room?.ageRange || '';
+        DOM['room-budget'].value = room?.budget || '';
+        DOM['room-deadline'].value = room?.deadline || '';
+        DOM['room-brief'].value = room?.brief || '';
+        DOM['room-dialog-title'].textContent = room ? 'Edit recruitment room' : 'Create a recruitment room';
+        DOM['room-submit-button'].textContent = room ? 'Save room' : 'Create room';
+        if (typeof DOM['room-dialog'].showModal === 'function') DOM['room-dialog'].showModal();
+        else DOM['room-dialog'].setAttribute('open', '');
+        setTimeout(() => DOM['room-name'].focus(), 40);
+    }
+
+    function closeRoomDialog() {
+        if (typeof DOM['room-dialog'].close === 'function') DOM['room-dialog'].close();
+        else DOM['room-dialog'].removeAttribute('open');
+    }
+
+    function copyText(value) {
+        if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(value);
+        const input = document.createElement('textarea');
+        input.value = value;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+        return Promise.resolve();
+    }
+
+    function scrollToConnection() {
+        DOM['team-connection-panel'].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        DOM['team-connection-panel'].classList.add('attention');
+        setTimeout(() => DOM['team-connection-panel'].classList.remove('attention'), 1100);
+    }
+
+    function bindPipelineDragAndDrop() {
+        document.querySelectorAll('[data-pipeline-drag]').forEach(card => {
+            card.addEventListener('dragstart', event => {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', JSON.stringify({
+                    playerKey: card.dataset.pipelineDrag,
+                    roomId: card.dataset.roomId
+                }));
+                card.classList.add('dragging');
+            });
+            card.addEventListener('dragend', () => card.classList.remove('dragging'));
+        });
+        document.querySelectorAll('[data-drop-stage]').forEach(column => {
+            column.addEventListener('dragover', event => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                column.classList.add('drag-over');
+            });
+            column.addEventListener('dragleave', event => {
+                if (!column.contains(event.relatedTarget)) column.classList.remove('drag-over');
+            });
+            column.addEventListener('drop', event => {
+                event.preventDefault();
+                column.classList.remove('drag-over');
+                try {
+                    const data = JSON.parse(event.dataTransfer.getData('text/plain'));
+                    if (!data.playerKey || data.roomId !== column.dataset.roomId) return;
+                    runCollaboration(
+                        () => collaborationAPI().updatePipeline(data.roomId, data.playerKey, { stage: column.dataset.dropStage }),
+                        'Player moved',
+                        `Now in ${column.querySelector('.pipeline-column-heading span')?.textContent.trim() || 'the next stage'}`
+                    );
+                } catch (error) { /* unrelated drag payload */ }
+            });
+        });
+    }
+
+    function initCollaboration() {
+        const api = collaborationAPI();
+        if (!api) return;
+        api.subscribe((snapshot, reason) => {
+            state.collaboration = snapshot;
+            renderTeamSignals();
+            if (state.view === 'team') renderTeamRoom();
+            if (state.drawerPlayerKey && ['player-shared', 'player-removed', 'pipeline-updated', 'comment-added', 'cloud-refresh', 'cloud-synced'].includes(reason)) {
+                openPlayerDrawer(state.drawerPlayerKey);
+            }
+        });
+        api.init().then(snapshot => {
+            state.collaboration = snapshot;
+            renderTeamSignals();
+            if (state.view === 'team') renderTeamRoom();
+        }).catch(error => showToast('Team room unavailable', error?.message || 'The personal workspace is still ready'));
     }
 
     function bindEvents() {
@@ -1088,7 +1502,38 @@
                 return;
             }
 
-            const playerButton = event.target.closest('[data-player-key]');
+            const collaborationButton = event.target.closest('[data-collab-action]');
+            if (collaborationButton) {
+                event.preventDefault();
+                event.stopPropagation();
+                const action = collaborationButton.dataset.collabAction;
+                const playerKey = collaborationButton.dataset.playerKey;
+                const roomId = collaborationButton.dataset.roomId || activeRecruitmentRoom()?.id;
+                if (action === 'share-player') {
+                    const player = findPlayer(playerKey);
+                    if (player && roomId) runCollaboration(
+                        () => collaborationAPI().sharePlayer(playerSharePayload(player, roomId)),
+                        'Shared with recruitment room',
+                        `${player.name} is now team-visible`
+                    );
+                }
+                if (action === 'remove-player' && roomId && playerKey) {
+                    const player = findPlayer(playerKey);
+                    runCollaboration(
+                        () => collaborationAPI().removePlayer(roomId, playerKey),
+                        'Removed from room',
+                        player?.name || 'Candidate removed'
+                    );
+                }
+                if (action === 'sign-out') runCollaboration(
+                    () => collaborationAPI().signOut(),
+                    'Remote session closed',
+                    'Local live mode is still available'
+                );
+                return;
+            }
+
+            const playerButton = event.target.closest('button[data-player-key]');
             if (playerButton) {
                 openPlayerDrawer(playerButton.dataset.playerKey);
                 return;
@@ -1144,6 +1589,10 @@
         DOM['empty-reset'].addEventListener('click', resetFilters);
 
         DOM['mobile-menu'].addEventListener('click', openSidebar);
+        DOM['mobile-search-trigger'].addEventListener('click', () => {
+            DOM.topbar.classList.toggle('search-open');
+            if (DOM.topbar.classList.contains('search-open')) setTimeout(() => DOM['global-search'].focus(), 30);
+        });
         DOM['sidebar-backdrop'].addEventListener('click', closeSidebar);
         DOM['drawer-close'].addEventListener('click', closePlayerDrawer);
         DOM['drawer-backdrop'].addEventListener('click', closePlayerDrawer);
@@ -1166,13 +1615,127 @@
             DOM['csv-dropzone'].classList.remove('dragover');
             importCSV(event.dataTransfer.files[0]);
         });
-        DOM['players-export'].addEventListener('click', () => exportPlayers(filterPlayers(), `scorvia-${state.sport}-database`));
-        DOM['shortlist-export'].addEventListener('click', () => exportPlayers(currentShortlist(), `scorvia-${state.sport}-shortlist`));
+        DOM['players-export'].addEventListener('click', () => exportPlayers(filterPlayers(), `solyvra-${state.sport}-database`));
+        DOM['shortlist-export'].addEventListener('click', () => exportPlayers(currentShortlist(), `solyvra-${state.sport}-shortlist`));
         DOM['download-template'].addEventListener('click', downloadTemplate);
+
+        DOM['new-room-button'].addEventListener('click', () => openRoomDialog());
+        DOM['edit-room-button'].addEventListener('click', () => openRoomDialog(activeRecruitmentRoom()));
+        DOM['room-dialog-close'].addEventListener('click', closeRoomDialog);
+        DOM['room-cancel-button'].addEventListener('click', closeRoomDialog);
+        DOM['room-dialog'].addEventListener('click', event => {
+            if (event.target === DOM['room-dialog']) closeRoomDialog();
+        });
+        DOM['invite-team-button'].addEventListener('click', scrollToConnection);
+        DOM['team-runtime-action'].addEventListener('click', scrollToConnection);
+        DOM['room-select'].addEventListener('change', event => collaborationAPI()?.setActiveRoom(event.target.value));
+
+        DOM['room-form'].addEventListener('submit', async event => {
+            event.preventDefault();
+            const payload = {
+                name: DOM['room-name'].value,
+                sport: DOM['room-sport'].value,
+                role: DOM['room-role'].value,
+                ageRange: DOM['room-age-range'].value,
+                budget: DOM['room-budget'].value,
+                deadline: DOM['room-deadline'].value,
+                brief: DOM['room-brief'].value
+            };
+            const roomId = DOM['room-form-id'].value;
+            const success = await runCollaboration(
+                () => roomId ? collaborationAPI().updateRoom(roomId, payload) : collaborationAPI().createRoom(payload),
+                roomId ? 'Recruitment brief updated' : 'Recruitment room created',
+                payload.name
+            );
+            if (success) closeRoomDialog();
+        });
+
+        DOM['room-comment-form'].addEventListener('submit', async event => {
+            event.preventDefault();
+            const room = activeRecruitmentRoom();
+            if (!room) return;
+            const body = DOM['room-comment-input'].value;
+            const success = await runCollaboration(
+                () => collaborationAPI().addComment({ roomId: room.id, subjectType: 'room', subjectKey: room.id, body }),
+                'Message posted',
+                `Shared with ${room.name}`
+            );
+            if (success) DOM['room-comment-input'].value = '';
+        });
 
         document.addEventListener('input', event => {
             const note = event.target.closest('[data-note-key]');
             if (note) saveNote(note.dataset.noteKey, note.value);
+        });
+
+        document.addEventListener('change', event => {
+            const field = event.target.closest('[data-pipeline-field]');
+            if (!field) return;
+            const changes = { [field.dataset.pipelineField]: field.value };
+            runCollaboration(
+                () => collaborationAPI().updatePipeline(field.dataset.roomId, field.dataset.playerKey, changes),
+                'Decision updated',
+                'The room can see this change'
+            );
+        });
+
+        document.addEventListener('submit', async event => {
+            const drawerForm = event.target.closest('[data-drawer-comment-form]');
+            if (drawerForm) {
+                event.preventDefault();
+                const room = activeRecruitmentRoom();
+                const player = findPlayer(drawerForm.dataset.playerKey);
+                if (!room || !player) return;
+                const body = new FormData(drawerForm).get('body');
+                const success = await runCollaboration(
+                    () => collaborationAPI().addComment({ roomId: room.id, subjectType: 'player', subjectKey: Utils.key(player), playerName: player.name, body }),
+                    'Player thread updated',
+                    `Shared with ${room.name}`
+                );
+                if (success) drawerForm.reset();
+                return;
+            }
+
+            const profileForm = event.target.closest('[data-team-profile-form]');
+            if (profileForm) {
+                event.preventDefault();
+                const data = new FormData(profileForm);
+                await runCollaboration(
+                    () => collaborationAPI().updateProfile({ name: data.get('name'), role: data.get('role'), region: data.get('region') }),
+                    'Team identity saved',
+                    'Your future activity uses this profile'
+                );
+                return;
+            }
+
+            const authForm = event.target.closest('[data-cloud-auth-form]');
+            if (authForm) {
+                event.preventDefault();
+                const email = new FormData(authForm).get('email');
+                await runCollaboration(() => collaborationAPI().signIn(email), 'Check your inbox', 'Open the secure sign-in link in this browser');
+                return;
+            }
+
+            const workspaceForm = event.target.closest('[data-workspace-create-form]');
+            if (workspaceForm) {
+                event.preventDefault();
+                const name = new FormData(workspaceForm).get('name');
+                await runCollaboration(() => collaborationAPI().createWorkspace(name), 'Remote workspace created', `${name} is live`);
+                return;
+            }
+
+            const inviteForm = event.target.closest('[data-team-invite-form]');
+            if (inviteForm) {
+                event.preventDefault();
+                try {
+                    const role = new FormData(inviteForm).get('role');
+                    const link = await collaborationAPI().createInvite(role);
+                    await copyText(link);
+                    showToast('Secure invite copied', `The ${role} link expires in seven days`);
+                } catch (error) {
+                    showToast('Invite failed', error?.message || 'Try again');
+                }
+            }
         });
 
         document.addEventListener('keydown', event => {
@@ -1204,6 +1767,7 @@
         populateFilters();
         bindEvents();
         renderAll();
+        initCollaboration();
         document.querySelectorAll('[data-density]').forEach(button => button.classList.toggle('active', button.dataset.density === state.density));
         registerServiceWorker();
     }

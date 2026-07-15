@@ -15,6 +15,7 @@ Thumbs.db
 *.log
 npm-debug.log*
 .vercel
+node_modules/
 
 # Environment variables & secrets
 .env

@@ -1,7 +1,7 @@
 {
-  "name": "Scorvia — Recruitment Intelligence",
-  "short_name": "Scorvia",
-  "description": "Local-first football and basketball scouting workspace",
+  "name": "Solyvra — Recruitment Rooms",
+  "short_name": "Solyvra",
+  "description": "Private live football and basketball recruitment decision workspace",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f3f5f7",
@@ -24,6 +24,7 @@
   ],
   "shortcuts": [
     { "name": "Player database", "short_name": "Players", "url": "/?view=players" },
-    { "name": "Shortlist", "short_name": "Shortlist", "url": "/?view=shortlist" }
+    { "name": "Shortlist", "short_name": "Shortlist", "url": "/?view=shortlist" },
+    { "name": "Team rooms", "short_name": "Rooms", "url": "/?view=team" }
   ]
 }

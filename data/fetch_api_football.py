@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Scorvia - API-Football Data Fetcher
+Solyvra - API-Football Data Fetcher
 Real-time player data from api-football.com
 
 Setup:
@@ -184,7 +184,7 @@ def main():
         print("  export FOOTBALL_API_KEY=your_key_here")
         return
     
-    print("Scorvia - API-Football Data Fetcher")
+    print("Solyvra - API-Football Data Fetcher")
     print("=" * 50)
     
     all_players = []

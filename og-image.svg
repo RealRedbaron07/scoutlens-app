@@ -15,12 +15,12 @@
 
   <rect x="84" y="76" width="78" height="78" rx="22" fill="url(#glow)"/>
   <text x="123" y="132" text-anchor="middle" font-family="Arial, sans-serif" font-size="48" font-weight="800" fill="#101727">S</text>
-  <text x="186" y="131" font-family="Arial, sans-serif" font-size="46" font-weight="800" fill="#fff">Scorvia</text>
-  <text x="186" y="155" font-family="Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="3" fill="#8490a4">RECRUITMENT INTELLIGENCE</text>
+  <text x="186" y="131" font-family="Arial, sans-serif" font-size="46" font-weight="800" fill="#fff">Solyvra</text>
+  <text x="186" y="155" font-family="Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="3" fill="#8490a4">PRIVATE RECRUITMENT ROOMS</text>
 
-  <text x="84" y="288" font-family="Arial, sans-serif" font-size="66" font-weight="800" fill="#fff">See the player.</text>
-  <text x="84" y="362" font-family="Arial, sans-serif" font-size="66" font-weight="800" fill="#d9ff5b">Shape the roster.</text>
-  <text x="86" y="420" font-family="Arial, sans-serif" font-size="25" fill="#a2adbd">Football + basketball scouting in one local-first workspace.</text>
+  <text x="84" y="288" font-family="Arial, sans-serif" font-size="66" font-weight="800" fill="#fff">Find the player.</text>
+  <text x="84" y="362" font-family="Arial, sans-serif" font-size="66" font-weight="800" fill="#d9ff5b">Decide together.</text>
+  <text x="86" y="420" font-family="Arial, sans-serif" font-size="25" fill="#a2adbd">Football + basketball recruitment, live with your team.</text>
 
   <g transform="translate(84 495)">
     <rect width="238" height="68" rx="14" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".08"/>
@@ -29,8 +29,8 @@
   </g>
   <g transform="translate(338 495)">
     <rect width="238" height="68" rx="14" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".08"/>
-    <text x="22" y="28" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#d9ff5b">LOCAL-FIRST</text>
-    <text x="22" y="49" font-family="Arial, sans-serif" font-size="15" fill="#c2cad6">Import · shortlist · compare</text>
+    <text x="22" y="28" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#d9ff5b">TEAM-LIVE</text>
+    <text x="22" y="49" font-family="Arial, sans-serif" font-size="15" fill="#c2cad6">Discuss · assign · decide</text>
   </g>
   <g transform="translate(592 495)">
     <rect width="196" height="68" rx="14" fill="url(#glow)"/>

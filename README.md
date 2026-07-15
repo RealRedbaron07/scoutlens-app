@@ -1,40 +1,105 @@
-# Scorvia
+# Solyvra
 
-Scorvia is a local-first recruitment intelligence workspace for football and basketball. It is designed for scouts, analysts, sporting directors, agents, and coaches who need one place to search, shortlist, compare, annotate, import, and export player profiles.
+Solyvra is a private recruitment decision workspace for football and basketball organizations. It helps scouts, analysts, sporting directors, coaches, agents, academies, and university programs move through one accountable workflow:
 
-The core app has no required paid service, account, database, or build step.
+`define the need → discover → share → assign → discuss → review → decide`
 
-## What is included
+The default product costs nothing to run, needs no account, and sends no player data to a server. Remote collaboration is optional and uses an organization-owned Supabase project only when a real team needs cross-device access.
 
-- Football scouting across the bundled snapshot dataset
-- Basketball coverage for NBA, WNBA, NBA G League, NCAA D1, EuroLeague, EuroCup, CEBL, and U SPORTS
-- Sport-specific player tables, metrics, filters, and profile drawers
-- Recruitment score, potential, readiness, and transparent data provenance
-- Local shortlists, comparisons, and scout notes
-- CSV import, filtered export, shortlist export, and a downloadable template
-- Responsive desktop/mobile interface and installable PWA support
-- Local-first persistence: imported CSV records and notes stay in the browser
+## Product focus
+
+Solyvra is not positioned as an unlicensed “everything live” statistics database. Its core is a **Recruitment Room**, such as:
+
+- “U23 left-footed centre-back, summer window, €4m fee ceiling”
+- “Canadian guard, domestic eligible, rotation-ready for 2027”
+
+Each room has a decision brief, sport, role or roster need, eligibility and budget constraints, deadline, candidates, stages, owners, player threads, a room thread, presence, and an audit trail.
+
+## What works now
+
+- Football and basketball workspaces with sport-specific metrics
+- Basketball workflow coverage for NBA, WNBA, NBA G League, NCAA D1, EuroLeague, EuroCup, CEBL, and U SPORTS
+- Search, filters, source visibility, shortlists, comparison, private notes, CSV import, and CSV export
+- Multiple Recruitment Rooms with editable briefs and constraints
+- Shared candidate pipeline: Discovering, Team review, Priority, and Contact
+- Player assignment, review deadlines, and priority level
+- Team-visible room and player discussion
+- Activity history showing who changed what and when
+- Presence and instant cross-tab synchronization through `BroadcastChannel`
+- Explicit separation between team-visible discussion and private device notes
+- Optional passwordless remote workspaces with organization membership, invites, RLS, and Supabase Realtime
+- Responsive PWA shell with an accessible mobile search control
 
 ## Run locally
 
 ```bash
+npm install
 npm start
 ```
 
-Open [http://localhost:8000](http://localhost:8000).
+Open [http://localhost:8000](http://localhost:8000). No environment variables, database, API key, or build step are needed for local mode.
 
-No environment variables are needed for the bundled workspace.
+Open a second tab to test local-live collaboration. A message, candidate move, assignment, room edit, or profile update appears without a refresh.
 
-## Data honesty
+## Personal versus team-visible data
 
-Scorvia separates product capability from data-provider claims:
+| Data | Local mode | Remote team mode |
+|---|---|---|
+| Personal shortlist and comparison | Browser only | Browser only |
+| Private scout note | Browser only | Never uploaded automatically |
+| Full imported CSV | Browser only | Never uploaded automatically |
+| Recruitment-room brief | Browser | Shared with organization |
+| Shared player | Minimal reference and source snapshot | Shared with organization |
+| Room/player messages | Browser | Shared with organization |
+| Assignment and activity | Browser | Shared with organization |
+| Presence | Expiring browser heartbeat | Ephemeral private channel |
 
-- The football dataset is a dated snapshot, not a live feed.
-- The bundled basketball records are demo profiles used to exercise the multi-league workflow.
-- Values, scores, availability, contracts, and performance metrics must be verified before a professional recruitment decision.
-- CSV imports are the zero-cost path for club-owned, public, or properly licensed data.
+Joining or creating a remote organization does not silently copy the local workspace to the cloud.
 
-The UI always shows source, date, and confidence. Scorvia does not claim affiliation with any league, team, governing body, or data company.
+## Optional remote team mode
+
+Remote mode is deliberately optional. The browser imports the bundled Supabase client only when valid configuration exists.
+
+1. Create a Supabase project.
+2. Run [`supabase/migrations/001_collaboration.sql`](supabase/migrations/001_collaboration.sql) in the SQL editor.
+3. In Supabase Auth, add the deployed site URL and local URL to the allowed redirect URLs.
+4. Set the public project values in [`config.js`](config.js):
+
+```js
+window.SOLYVRA_CONFIG = {
+  supabaseUrl: 'https://YOUR_PROJECT.supabase.co',
+  supabasePublishableKey: 'YOUR_PUBLIC_PUBLISHABLE_OR_ANON_KEY',
+  workspaceSlug: 'northstar-project'
+};
+```
+
+5. Open Team rooms, sign in by email, and create the workspace. Owners and admins can create seven-day invite links for admins, scouts, analysts, or viewers.
+
+Never put a service-role key, database password, email-provider secret, or sports-provider key in `config.js`. The schema enables row-level security on every exposed product table, derives authors and actors from `auth.uid()`, authorizes private Realtime channels by organization membership, and rejects expired or reused invites.
+
+As checked July 15, 2026, Supabase’s Free plan documents 2 million Realtime messages and 200 peak connections, with no Free-plan overage. Verify current limits before a pilot: [Supabase Realtime pricing](https://supabase.com/docs/guides/realtime/pricing).
+
+## Data truth and zero-cost strategy
+
+Solyvra separates product capability from provider claims:
+
+- The bundled football data is a dated snapshot, not a live feed.
+- The bundled basketball data uses fictional identities and synthetic metrics solely to demonstrate the requested league workflows. Its scores and ratings are not professional judgments.
+- Values, projections, contracts, eligibility, availability, and performance must be verified before a recruitment decision.
+- The UI keeps source, date, status, and confidence visible.
+- “Live” means collaboration unless a source is separately identified as licensed and live.
+
+There is no zero-cost, comprehensive, commercially cleared global feed spanning worldwide football, NBA/WNBA/G League, EuroLeague, NCAA D1, CEBL, and U SPORTS. Technical access is not publication permission. The zero-cost-first path is:
+
+1. Use organization-owned or rights-cleared CSV exports.
+2. Use [Wikidata’s CC0 structured data](https://www.wikidata.org/wiki/Wikidata:Licensing) for an entity graph.
+3. Use [OpenFootball CC0 data](https://github.com/openfootball) for non-live fixtures and history.
+4. Consider the historical Wyscout research release under CC BY 4.0 for a clearly attributed football analytics seed.
+5. Treat delayed football-data.org results as a separately reviewed adapter with attribution and commercial-use confirmation.
+6. Link to official basketball scoreboards until a club, league, school, or paying customer supplies an authorized feed.
+7. Let first revenue fund the specific licensed feed a paying design partner actually needs.
+
+Do not scrape and republish NBA, EuroLeague, NCAA, CEBL, U SPORTS, video, logos, or player photos merely because a public endpoint or page can be reached.
 
 ## CSV import
 
@@ -56,42 +121,49 @@ Useful basketball fields:
 points,rebounds,assists,steals,blocks,fg_pct,three_pct,ts_pct,usage_pct,score,potential,readiness
 ```
 
-Imports are capped at 5 MB and stored in browser `localStorage`. Nothing is uploaded by the app.
+Imports are capped at 5 MB and parsed in the browser. Unknown fields are retained on the normalized record for future export. Professional rollout still needs import preview, field mapping, stable external IDs, duplicate resolution, and batch undo.
 
-## Zero-cost deployment
+## Security and privacy boundaries
 
-The app is static and works on free hosting tiers such as Vercel, Netlify, Cloudflare Pages, or GitHub Pages. The optional Vercel functions under `api/` are legacy-compatible football endpoints and are not required by the Scorvia workspace.
+- The retired payment gate, pseudo-live player endpoint, and RSS rumour scraper return HTTP 410 and are not product dependencies.
+- Personal notes and complete imported datasets are excluded from collaboration payloads.
+- Team-authored text is length-bounded and escaped before HTML rendering.
+- Remote access is organization-scoped with RLS; viewers are read-only.
+- Server triggers own actor IDs and audit timestamps.
+- The service worker never caches `/api/` requests.
+- Browser CSP allows only the app origin, Google font assets, and Supabase HTTPS/WebSocket connections.
+- Medical, character, disciplinary, minor, and other sensitive athlete data require a lawful basis, minimization, role limits, retention rules, and professional legal/privacy review.
 
-Recommended sequence before spending money:
-
-1. Validate the workflow with bundled and CSV-imported data.
-2. Interview working scouts and analysts.
-3. Earn usage or revenue with a specific club/agency workflow.
-4. Only then add licensed live feeds, team accounts, cloud sync, and role-based access.
+See [`privacy.html`](privacy.html) and [`terms.html`](terms.html). Add the operator’s legal identity and contact before a public or commercial pilot.
 
 ## Development
 
 ```bash
 npm test
 node --check app.js
-node --check data/basketball_data.js
+node --check collaboration.js
+npm run build:vendor
 ```
 
-The frontend is intentionally dependency-light: semantic HTML, CSS, and vanilla JavaScript. This keeps deployment simple and makes the product usable offline after the initial load.
+The active frontend remains dependency-light vanilla HTML, CSS, and JavaScript. `@supabase/supabase-js` is pinned and bundled to [`vendor/supabase.js`](vendor/supabase.js), so remote mode does not depend on an unpinned third-party CDN at runtime.
 
-## Key files
+Important files:
 
-- `index.html` — application shell and accessible view structure
-- `styles.css` — visual system and responsive layouts
-- `app.js` — normalization, scoring, filtering, shortlist, comparison, notes, import/export
-- `data/player_data.js` — bundled football snapshot
-- `data/basketball_data.js` — bundled basketball demo data and league registry
-- `sw.js` — offline application shell
+- [`index.html`](index.html) — accessible product shell and Recruitment Room UI
+- [`styles.css`](styles.css) — visual system, decision pipeline, drawer, and responsive layouts
+- [`app.js`](app.js) — player workflows and collaboration UI integration
+- [`collaboration.js`](collaboration.js) — local-live facade and optional Supabase adapter
+- [`config.js`](config.js) — public, optional remote configuration
+- [`supabase/migrations/001_collaboration.sql`](supabase/migrations/001_collaboration.sql) — tenant-isolated remote schema
+- [`data/player_data.js`](data/player_data.js) — bundled football snapshot
+- [`data/basketball_data.js`](data/basketball_data.js) — multi-league basketball workflow demo
+- [`tests/collaboration.test.js`](tests/collaboration.test.js) — local-live contract and privacy-boundary tests
+- [`tests/security.test.js`](tests/security.test.js) — retired attack surface, RLS, CSP, and escaping checks
 
 ## Brand note
 
-“Scorvia” was selected after a preliminary web collision check. That is not a legal clearance or trademark opinion; complete a formal trademark and domain review before commercial launch.
+“Solyvra” was selected after a preliminary exact-name web, software, sports, company, trademark-index, and `.com` WHOIS collision check on July 15, 2026. No active exact-name commercial brand was found at that time. This is not trademark clearance. Run formal searches in every target jurisdiction, a native-speaker linguistic review, and a current domain check before investing in the identity.
 
-## License and data rights
+## Commercial gate
 
-Repository code and third-party data rights are separate. Confirm the rights and terms for every dataset you import or distribute. Do not represent estimated or demo data as official.
+Do not buy broad data coverage to make the demo look bigger. A sensible gate is three design-partner organizations, two using Solyvra through a real recruitment cycle, and one paid pilot or deposit before purchasing a feed.
