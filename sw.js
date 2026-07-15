@@ -1,12 +1,14 @@
-// Scorvia service worker — local-first shell with fresh navigation.
-const CACHE_NAME = 'scorvia-v5';
+// Solyvra service worker — local-first shell with fresh navigation.
+const CACHE_NAME = 'solyvra-v10';
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=5',
-  '/app.js?v=5',
-  '/data/player_data.js?v=5',
-  '/data/basketball_data.js?v=5',
+  '/styles.css?v=10',
+  '/config.js?v=10',
+  '/app.js?v=10',
+  '/collaboration.js?v=10',
+  '/data/player_data.js?v=10',
+  '/data/basketball_data.js?v=10',
   '/manifest.json'
 ];
 

@@ -1,5 +1,5 @@
 @echo off
-echo Starting Scorvia...
+echo Starting Solyvra...
 echo.
 
 where python >nul 2>&1

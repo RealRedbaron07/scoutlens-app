@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Scorvia Data Pipeline
+Solyvra Data Pipeline
 Pulls player data from Understat (xG/xA) and FBref for lower leagues.
 
 Usage:
@@ -452,7 +452,7 @@ if (typeof module !== 'undefined') {{
 
 
 async def main():
-    parser = argparse.ArgumentParser(description='Scorvia Data Pipeline')
+    parser = argparse.ArgumentParser(description='Solyvra Data Pipeline')
     parser.add_argument('--league', type=str, help='Specific league to fetch (e.g., EPL, Championship)')
     parser.add_argument('--tier', type=int, choices=[1, 2, 3, 4], help='Fetch specific tier only')
     parser.add_argument('--all-tiers', action='store_true', help='Fetch all tiers (takes longer)')
@@ -463,7 +463,7 @@ async def main():
     
     output_dir = Path(__file__).parent
     
-    print("Scorvia Data Pipeline")
+    print("Solyvra Data Pipeline")
     print("=" * 50)
     
     raw_data = {}

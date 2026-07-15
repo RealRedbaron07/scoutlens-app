@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# Scorvia - Quick Server Launcher
+# Solyvra - Quick Server Launcher
 # Run this script to start a local server
 
-echo "Starting Scorvia..."
+echo "Starting Solyvra..."
 echo ""
 
 # Check for Python 3

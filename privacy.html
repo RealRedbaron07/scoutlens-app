@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy — Scorvia</title>
+    <title>Privacy — Solyvra</title>
     <meta name="robots" content="noindex">
     <style>
         :root { color-scheme:light; --ink:#101727; --muted:#526076; --line:#e2e6ec; --paper:#f3f5f7; --lime:#d9ff5b; }
@@ -18,37 +18,42 @@
 </head>
 <body>
     <main>
-        <a class="back" href="index.html">← Back to Scorvia</a>
+        <a class="back" href="index.html">← Back to Solyvra</a>
         <h1>Privacy</h1>
-        <p class="date">Last updated July 14, 2026</p>
+        <p class="date">Last updated July 15, 2026</p>
 
-        <div class="notice"><strong>Local-first by default.</strong> The current Scorvia workspace has no account system, newsletter form, payment form, or cloud database.</div>
+        <div class="notice"><strong>Local-first by default.</strong> Solyvra works without an account or data upload. Remote team mode is optional and activates only when an operator configures a Supabase project and a user signs in.</div>
 
         <h2>1. Information stored in your browser</h2>
-        <p>Scorvia uses browser local storage for sport and view preferences, shortlists, comparisons, scout notes, and imported CSV player records. This information stays in the browser unless you intentionally export and share it.</p>
+        <p>Solyvra uses browser storage for preferences, personal shortlists, comparisons, private scout notes, imported CSV records, local recruitment rooms, room messages, assignments, activity, and your local display profile. Local presence is an expiring browser heartbeat. This information stays on the device unless you intentionally export it or use remote team mode.</p>
 
-        <h2>2. CSV files</h2>
-        <p>CSV imports are parsed locally in the browser. The current app does not upload the file to an application server. You are responsible for avoiding sensitive or unauthorized personal data and for complying with the rules that apply to your organization.</p>
+        <h2>2. Optional remote team mode</h2>
+        <p>When remote mode is configured and you sign in, the connected Supabase project may process your email address, display name, role, region, organization membership, recruitment-room briefs, shared player references and minimal display snapshots, assignments, team-visible messages, invites, and audit events. Realtime presence is ephemeral. Your personal shortlist, full imported dataset, comparisons, and private scout notes are not uploaded automatically.</p>
+        <p>The organization operating that Supabase project controls its remote workspace and is responsible for choosing a lawful region, access policy, retention schedule, and data-processing terms. Row-level security is included to isolate organizations, but the operator must run and maintain the provided schema correctly.</p>
 
-        <h2>3. Information the host may process</h2>
+        <h2>3. CSV files and player data</h2>
+        <p>CSV imports are parsed locally. Sharing a player with a room copies only its reference and minimal source context; it does not silently upload the entire CSV. You are responsible for having the right to use the data and for avoiding unauthorized personal, medical, disciplinary, or licensed information.</p>
+
+        <h2>4. Information the host may process</h2>
         <p>The hosting provider may receive ordinary technical request data such as IP address, browser information, requested URL, timestamp, and error or security logs. Review and configure the privacy settings of the host used for deployment.</p>
 
-        <h2>4. External font requests</h2>
+        <h2>5. External services</h2>
         <p>The current interface may request web fonts from Google Fonts. That provider may receive technical request information such as an IP address. Self-host the fonts before launch if your organization requires all assets to remain first-party.</p>
+        <p>In optional remote mode, Supabase provides authentication, database, and realtime infrastructure. Its handling depends on the project owner’s account, region, and configuration. Solyvra does not send data to a sports-data provider by default.</p>
 
-        <h2>5. Payments and analytics</h2>
-        <p>The current Scorvia interface does not collect payment information and does not initialize a product analytics SDK. If accounts, analytics, payments, email, cloud sync, or live data providers are added later, this notice must be updated before those features launch.</p>
+        <h2>6. Payments and analytics</h2>
+        <p>Solyvra does not collect payment information and does not initialize product analytics. The retired payment-verification endpoint no longer grants access. If analytics, payments, notifications, or licensed live-data providers are enabled later, this notice must be updated before launch.</p>
 
-        <h2>6. Clearing or exporting local data</h2>
-        <p>You can export database views and shortlists from the app. You can remove locally stored data by clearing site data in the browser. Clearing site data may permanently delete notes, imported records, and shortlists.</p>
+        <h2>7. Access, deletion, and retention</h2>
+        <p>You can export database views and personal shortlists. Clearing browser site data deletes the local workspace and may be irreversible. For remote data, contact the workspace operator to request access, correction, export, or deletion. Before a commercial pilot, each operator must define retention and offboarding procedures for comments, assignments, audit records, invites, and user accounts.</p>
 
-        <h2>7. Security</h2>
-        <p>Local storage is not an encrypted vault. Do not store passwords, authentication tokens, payment data, medical records, highly confidential scouting information, or other sensitive personal data in notes or CSV imports.</p>
+        <h2>8. Security</h2>
+        <p>Local storage is not an encrypted vault. Do not put passwords, payment data, medical records, unverified allegations, or highly confidential information into personal notes or CSV imports. Remote mode uses passwordless authentication, organization membership checks, private realtime channels, and database row-level security. Never place a Supabase service-role key or a sports-provider secret in browser code.</p>
 
-        <h2>8. Children and athlete data</h2>
-        <p>Recruitment work can involve minors. Do not collect, infer, publish, or share information about a minor unless your organization has a lawful basis, appropriate consent where required, and suitable safeguarding controls.</p>
+        <h2>9. Children and athlete data</h2>
+        <p>Recruitment can involve minors and other vulnerable people. Do not collect, infer, publish, or share information about a minor unless your organization has a lawful basis, appropriate consent where required, role-limited access, a retention policy, and suitable safeguarding controls.</p>
 
-        <h2>9. Contact</h2>
+        <h2>10. Contact</h2>
         <p>Add the operator’s legal name and privacy contact before public commercial launch. That contact should handle access, correction, deletion, objection, and data-rights requests where applicable.</p>
     </main>
 </body>

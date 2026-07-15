@@ -5,29 +5,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#101727">
-    <meta name="description" content="Scorvia is a free, multi-sport recruitment workspace for football and basketball scouting teams.">
-    <meta name="author" content="Scorvia">
+    <meta name="description" content="Solyvra is a private, live recruitment decision workspace for football and basketball teams.">
+    <meta name="author" content="Solyvra">
     <meta name="robots" content="index, follow">
-    <title>Scorvia — Multi-sport recruitment intelligence</title>
+    <title>Solyvra — Recruitment rooms for winning teams</title>
 
     <link rel="manifest" href="manifest.json">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=5">
+    <link rel="stylesheet" href="styles.css?v=10">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101727'/%3E%3Cpath d='M43 19.5c-2.4-3-6.2-4.5-11-4.5-8.1 0-13 4.1-13 9.8 0 5.2 3.4 7.7 11.5 9.2 5.1.9 6.5 1.8 6.5 3.7 0 2-1.9 3.2-5.3 3.2-4.1 0-7.1-1.5-9.6-4.4l-5.2 5c3.5 4.2 8.3 6.4 14.6 6.4 8.4 0 13.7-4.2 13.7-10.7 0-5.5-3.6-8.1-11.7-9.5-5-.9-6.2-1.6-6.2-3.2 0-1.7 1.7-2.7 4.6-2.7 3.5 0 6.2 1.2 8.2 3.5z' fill='%23d9ff5b'/%3E%3C/svg%3E">
 
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Scorvia — Multi-sport recruitment intelligence">
-    <meta property="og:description" content="Build shortlists, compare players, and evaluate football and basketball talent in one free workspace.">
+    <meta property="og:title" content="Solyvra — Recruitment rooms for winning teams">
+    <meta property="og:description" content="Discover, discuss, assign, and decide on football and basketball talent in one live team workspace.">
     <meta property="og:image" content="/og-image.svg">
 
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "Scorvia",
-        "description": "Multi-sport player scouting and recruitment workspace",
+        "name": "Solyvra",
+        "description": "Private recruitment rooms and multi-sport decision workspace",
         "applicationCategory": "SportsApplication",
         "operatingSystem": "Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -41,19 +41,19 @@
             <div class="brand">
                 <div class="brand-mark" aria-hidden="true">S</div>
                 <div class="brand-copy">
-                    <strong>Scorvia</strong>
-                    <span>Recruitment intelligence</span>
+                    <strong>Solyvra</strong>
+                    <span>Recruitment rooms</span>
                 </div>
             </div>
 
-            <div class="workspace-switcher">
+            <button class="workspace-switcher" type="button" data-view="team" aria-label="Open Northstar Project team room">
                 <div class="workspace-avatar">NP</div>
                 <div>
                     <span>Workspace</span>
                     <strong>Northstar Project</strong>
                 </div>
                 <span class="workspace-chevron" aria-hidden="true">⌄</span>
-            </div>
+            </button>
 
             <div class="sport-switch" role="group" aria-label="Choose sport">
                 <button class="sport-option active" data-sport="football" type="button">
@@ -88,6 +88,13 @@
                     Shortlist
                     <span class="nav-count" id="shortlist-nav-count">0</span>
                 </button>
+                <button class="side-nav-item" data-view="team" type="button">
+                    <span class="nav-glyph" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8-1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM3 19a5 5 0 0 1 10 0H3Zm10.5 0a6.8 6.8 0 0 0-1.4-4.1A4.5 4.5 0 0 1 21 16v3h-7.5Z"/></svg>
+                    </span>
+                    Team rooms
+                    <span class="nav-live-count" id="team-nav-count"><i></i><span>1</span></span>
+                </button>
                 <button class="side-nav-item" data-view="compare" type="button">
                     <span class="nav-glyph" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><path d="M7 4h2v16H7V4Zm8 4h2v12h-2V8ZM3 11h2v9H3v-9Zm16-5h2v14h-2V6Z"/></svg>
@@ -112,13 +119,13 @@
                         <span class="free-pill">FREE</span>
                     </div>
                     <strong>Build before you buy.</strong>
-                    <p>Every scouting workflow stays unlocked while Scorvia earns its first revenue.</p>
+                    <p>Every scouting workflow stays unlocked while Solyvra earns its first revenue.</p>
                     <button type="button" data-view="data">Connect your data <span>→</span></button>
                 </div>
                 <div class="sidebar-meta">
                     <span class="status-dot"></span>
-                    Local-first workspace
-                    <span>v2.0</span>
+                    <span id="workspace-sync-label">Local-live workspace</span>
+                    <span>v3.0</span>
                 </div>
             </div>
         </aside>
@@ -132,7 +139,7 @@
                         <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                     </button>
                     <div class="breadcrumb">
-                        <span>Scorvia</span>
+                        <span>Solyvra</span>
                         <span class="breadcrumb-separator">/</span>
                         <strong id="breadcrumb-label">Command centre</strong>
                     </div>
@@ -145,6 +152,9 @@
                 </div>
 
                 <div class="topbar-actions">
+                    <button class="icon-button mobile-search-trigger" id="mobile-search-trigger" type="button" aria-label="Open player search">
+                        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+                    </button>
                     <button class="icon-button" id="data-health-button" type="button" title="Open data health">
                         <svg viewBox="0 0 24 24"><path d="M4 18V9m5 9V5m5 13v-6m5 6V3"/></svg>
                         <span class="health-dot"></span>
@@ -153,7 +163,11 @@
                         <span>Shortlist</span>
                         <strong id="top-shortlist-count">0</strong>
                     </button>
-                    <div class="user-avatar" title="Local workspace">NP</div>
+                    <button class="topbar-presence" id="topbar-presence" type="button" data-view="team" aria-label="Open live team room">
+                        <span class="presence-stack" id="topbar-presence-stack"></span>
+                        <span class="topbar-live-copy"><i></i><strong id="topbar-presence-label">1 live</strong></span>
+                    </button>
+                    <button class="user-avatar" id="user-profile-button" type="button" data-view="team" title="Open your team profile">LS</button>
                 </div>
             </header>
 
@@ -183,7 +197,7 @@
                         </div>
                         <div>
                             <strong id="notice-title">Snapshot data — verify before recruitment decisions</strong>
-                            <p id="notice-copy">This workspace is running on a dated football snapshot. Scorvia exposes the date and source so your team can judge confidence.</p>
+                            <p id="notice-copy">This workspace is running on a dated football snapshot. Solyvra exposes the date and source so your team can judge confidence.</p>
                         </div>
                         <button type="button" data-view="data">Review sources <span>→</span></button>
                     </div>
@@ -260,6 +274,14 @@
                                 Export view
                             </button>
                             <button class="button primary" id="players-import" type="button">Import players</button>
+                        </div>
+                    </div>
+
+                    <div class="database-provenance" id="database-provenance" role="status">
+                        <span class="database-provenance-icon" aria-hidden="true">i</span>
+                        <div>
+                            <strong id="database-provenance-title">Source and freshness are visible</strong>
+                            <p id="database-provenance-copy">Verify every profile against an authorized source before a recruitment decision.</p>
                         </div>
                     </div>
 
@@ -345,6 +367,94 @@
                     <div class="shortlist-board" id="shortlist-board"></div>
                 </section>
 
+                <section class="view" id="view-team" data-view-panel="team">
+                    <div class="page-heading team-page-heading">
+                        <div>
+                            <div class="eyebrow"><span class="live-indicator"></span> PRIVATE RECRUITMENT WORKSPACE</div>
+                            <h1>Recruitment rooms</h1>
+                            <p>Move from a promising player to an accountable team decision—with live discussion, ownership, deadlines, and a visible audit trail.</p>
+                        </div>
+                        <div class="page-actions">
+                            <button class="button secondary" id="invite-team-button" type="button">Invite team</button>
+                            <button class="button primary" id="new-room-button" type="button">New room <span>＋</span></button>
+                        </div>
+                    </div>
+
+                    <div class="team-runtime-bar" id="team-runtime-bar">
+                        <div class="runtime-state">
+                            <span class="runtime-pulse"></span>
+                            <span><strong id="team-runtime-title">Local live</strong><small id="team-runtime-copy">Changes sync instantly across open tabs</small></span>
+                        </div>
+                        <div class="runtime-presence" id="team-runtime-presence"></div>
+                        <button type="button" id="team-runtime-action">Connection settings <span>→</span></button>
+                    </div>
+
+                    <div class="room-toolbar">
+                        <label class="room-picker">
+                            <span>Active recruitment room</span>
+                            <select id="room-select" aria-label="Choose recruitment room"></select>
+                        </label>
+                        <div class="room-toolbar-stats" id="room-toolbar-stats"></div>
+                        <button class="icon-button subtle" id="edit-room-button" type="button" aria-label="Edit recruitment room" title="Edit room">
+                            <svg viewBox="0 0 24 24"><path d="m4 16.5-.8 4.3 4.3-.8L19 8.5 15.5 5 4 16.5Zm10-10 3.5 3.5M13 5.5l2-2a1.4 1.4 0 0 1 2 0L20.5 7a1.4 1.4 0 0 1 0 2l-2 2"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="team-overview-grid">
+                        <article class="room-brief-card" id="room-brief-card"></article>
+                        <article class="online-card">
+                            <div class="mini-panel-heading"><span>Who is here</span><strong id="online-count">1 online</strong></div>
+                            <div class="online-members" id="online-members"></div>
+                        </article>
+                    </div>
+
+                    <article class="pipeline-panel">
+                        <div class="pipeline-heading">
+                            <div>
+                                <span class="panel-kicker">SHARED DECISION PIPELINE</span>
+                                <h2>Candidate board</h2>
+                                <p>Drag on desktop or use the stage menu anywhere. Every move is visible to the room.</p>
+                            </div>
+                            <button class="button secondary compact-button" type="button" data-view="players">Discover players</button>
+                        </div>
+                        <div class="pipeline-board" id="team-pipeline"></div>
+                    </article>
+
+                    <div class="team-bottom-grid">
+                        <article class="panel room-discussion-panel">
+                            <div class="panel-heading">
+                                <div><span class="panel-kicker">ROOM THREAD</span><h2>Live discussion</h2></div>
+                                <span class="shared-label">Shared with room</span>
+                            </div>
+                            <div class="discussion-list" id="room-discussion"></div>
+                            <form class="discussion-composer" id="room-comment-form">
+                                <div class="composer-avatar" id="room-composer-avatar">LS</div>
+                                <label>
+                                    <span class="sr-only">Post a message to this room</span>
+                                    <textarea id="room-comment-input" maxlength="1200" rows="2" placeholder="Share an observation, question, or decision context…"></textarea>
+                                </label>
+                                <button type="submit" aria-label="Post room message">Send <span>↗</span></button>
+                            </form>
+                        </article>
+
+                        <article class="panel activity-panel">
+                            <div class="panel-heading">
+                                <div><span class="panel-kicker">AUDIT TRAIL</span><h2>Room activity</h2></div>
+                            </div>
+                            <div class="activity-feed" id="team-activity"></div>
+                        </article>
+
+                        <article class="panel assignment-panel">
+                            <div class="panel-heading">
+                                <div><span class="panel-kicker">ACCOUNTABILITY</span><h2>Review queue</h2></div>
+                            </div>
+                            <div class="assignment-queue" id="assignment-queue"></div>
+                        </article>
+                    </div>
+
+                    <article class="team-connection-panel" id="team-connection-panel"></article>
+                </section>
+
                 <section class="view" id="view-compare" data-view-panel="compare">
                     <div class="page-heading">
                         <div>
@@ -395,7 +505,7 @@
                             <div id="source-registry"></div>
                             <div class="source-note">
                                 <svg viewBox="0 0 24 24"><path d="M12 8v4m0 4h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/></svg>
-                                <p>Scorvia does not imply that demo or estimated metrics are official. Verify rights, licensing and freshness before professional use.</p>
+                                <p>Solyvra does not imply that demo or estimated metrics are official. Verify rights, licensing and freshness before professional use.</p>
                             </div>
                         </article>
                     </div>
@@ -407,7 +517,7 @@
                         <div class="method-steps">
                             <div><span>01</span><strong>Normalize</strong><p>Sport-specific performance metrics are mapped to a common 0–100 evaluation range.</p></div>
                             <div><span>02</span><strong>Contextualize</strong><p>Age, competition, role, sample size and data confidence frame each recommendation.</p></div>
-                            <div><span>03</span><strong>Review</strong><p>Scorvia surfaces candidates; scouts add notes, film, medical and character context.</p></div>
+                            <div><span>03</span><strong>Review</strong><p>Solyvra surfaces candidates; scouts add notes, film, medical and character context.</p></div>
                             <div><span>04</span><strong>Decide</strong><p>Shortlists and comparisons support decisions—they never replace professional judgment.</p></div>
                         </div>
                     </article>
@@ -415,6 +525,29 @@
             </main>
         </div>
     </div>
+
+    <dialog class="room-dialog" id="room-dialog" aria-labelledby="room-dialog-title">
+        <form id="room-form">
+            <div class="dialog-heading">
+                <div><span>RECRUITMENT BRIEF</span><h2 id="room-dialog-title">Create a room</h2></div>
+                <button type="button" id="room-dialog-close" aria-label="Close">×</button>
+            </div>
+            <input type="hidden" id="room-form-id">
+            <div class="dialog-grid">
+                <label class="wide"><span>Room name</span><input id="room-name" name="name" maxlength="80" required placeholder="U23 left-footed centre-back"></label>
+                <label><span>Sport</span><select id="room-sport" name="sport"><option value="all">Multi-sport</option><option value="football">Football</option><option value="basketball">Basketball</option></select></label>
+                <label><span>Position / roster need</span><input id="room-role" name="role" maxlength="100" placeholder="Starter-ready centre-back"></label>
+                <label><span>Age / eligibility</span><input id="room-age-range" name="ageRange" maxlength="40" placeholder="U23 or domestic eligible"></label>
+                <label><span>Budget / constraint</span><input id="room-budget" name="budget" maxlength="60" placeholder="€4m fee ceiling"></label>
+                <label><span>Decision deadline</span><input id="room-deadline" name="deadline" type="date"></label>
+                <label class="wide"><span>Decision brief</span><textarea id="room-brief" name="brief" maxlength="500" rows="4" placeholder="What does success look like? Include role, style, registration, timeline, and evidence requirements."></textarea></label>
+            </div>
+            <div class="dialog-actions">
+                <button class="button secondary" type="button" id="room-cancel-button">Cancel</button>
+                <button class="button primary" type="submit" id="room-submit-button">Create room</button>
+            </div>
+        </form>
+    </dialog>
 
     <div class="drawer-backdrop" id="drawer-backdrop"></div>
     <aside class="player-drawer" id="player-drawer" aria-hidden="true" aria-label="Player profile">
@@ -428,9 +561,11 @@
     <div class="toast-region" id="toast-region" aria-live="polite"></div>
     <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
 
-    <script src="data/player_data.js?v=5"></script>
-    <script src="data/basketball_data.js?v=5"></script>
-    <script src="app.js?v=5"></script>
+    <script src="config.js?v=10"></script>
+    <script src="data/player_data.js?v=10"></script>
+    <script src="data/basketball_data.js?v=10"></script>
+    <script src="collaboration.js?v=10"></script>
+    <script src="app.js?v=10"></script>
 </body>
 
 </html>
